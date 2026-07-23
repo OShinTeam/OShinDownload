@@ -1,0 +1,2 @@
+# OShinDownload
+OShinDownload 是基于OShinD的图形化跨平台下载工具
