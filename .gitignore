@@ -28,5 +28,10 @@ go.work.sum
 .env
 
 # Editor/IDE
-# .idea/
-# .vscode/
+.idea/
+.vscode/
+.workbuddy/
+.codebuddy/
+
+# 无头渲染产出的界面快照
+_render/
