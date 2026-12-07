@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/OShinTeam/OShinDownload/internal/format"
 	"runtime"
 
 	"github.com/egoist/mygo"
@@ -70,5 +71,5 @@ func (a *application) updateTrayTitle() {
 			total += e.speed
 		}
 	}
-	a.tray.SetTitle(appName + "  " + formatSpeed(total))
+	a.tray.SetTitle(appName + "  " + format.Speed(total))
 }

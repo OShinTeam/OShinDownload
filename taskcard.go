@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/OShinTeam/OShinDownload/internal/format"
 	"fmt"
 	"os"
 	"os/exec"
@@ -194,14 +195,14 @@ func statusLine(e entry) string {
 		return text("task.canceled")
 	case phaseDone:
 		if e.verifyNote != "" && e.verifyNote != "skipped" && e.verifyNote != "failed" {
-			return fmt.Sprintf("%s · %s %s", formatBytes(e.total), e.verifyNote, text("task.verified"))
+			return fmt.Sprintf("%s · %s %s", format.Bytes(e.total), e.verifyNote, text("task.verified"))
 		}
-		return formatBytes(e.total)
+		return format.Bytes(e.total)
 	}
 	if e.total > 0 {
-		return fmt.Sprintf("%s / %s", formatBytes(e.downloaded), formatBytes(e.total))
+		return fmt.Sprintf("%s / %s", format.Bytes(e.downloaded), format.Bytes(e.total))
 	}
-	return formatBytes(e.downloaded)
+	return format.Bytes(e.downloaded)
 }
 
 // metricLine 第三行左侧的「细节」位：运行时是速度/剩余/分片，失败时是引擎原话。
@@ -213,11 +214,11 @@ func metricLine(e entry) string {
 	case phaseRunning:
 		parts := []string{}
 		if e.speed > 0 {
-			parts = append(parts, formatSpeed(e.speed))
+			parts = append(parts, format.Speed(e.speed))
 		} else {
 			parts = append(parts, text("task.probing"))
 		}
-		if eta := formatETA(e.total-e.downloaded, e.speed); eta != "" {
+		if eta := format.ETA(e.total-e.downloaded, e.speed); eta != "" {
 			parts = append(parts, fmt.Sprintf(text("unit.eta"), eta))
 		}
 		if e.chunks > 0 {
@@ -226,25 +227,25 @@ func metricLine(e entry) string {
 		return joinParts(parts)
 	case phasePaused:
 		if e.total > 0 {
-			return formatPercent(e.progress()) + " · " + formatBytes(e.total)
+			return format.Percent(e.progress()) + " · " + format.Bytes(e.total)
 		}
-		return formatPercent(e.progress())
+		return format.Percent(e.progress())
 	case phaseDone:
-		return formatWhen(e.doneAt)
+		return format.When(e.doneAt)
 	case phaseFailed:
 		// 引擎的原始错误，中英文界面都原样显示：翻译技术错误只会丢信息
 		if e.errText != "" {
 			return e.errText
 		}
 		if e.downloaded > 0 {
-			return formatBytes(e.downloaded)
+			return format.Bytes(e.downloaded)
 		}
 	case phaseCanceled:
 		if e.downloaded > 0 {
 			if e.total > 0 {
-				return fmt.Sprintf("%s / %s", formatBytes(e.downloaded), formatBytes(e.total))
+				return fmt.Sprintf("%s / %s", format.Bytes(e.downloaded), format.Bytes(e.total))
 			}
-			return formatBytes(e.downloaded)
+			return format.Bytes(e.downloaded)
 		}
 	}
 	return ""
@@ -261,7 +262,7 @@ func statusBadge(c *ui.Context, e entry) {
 	case phaseRunning:
 		tone = components.BadgeAccent
 		if e.total > 0 {
-			label = formatPercent(e.progress())
+			label = format.Percent(e.progress())
 		}
 	case phaseDone:
 		tone = components.BadgeSuccess
@@ -272,7 +273,7 @@ func statusBadge(c *ui.Context, e entry) {
 	case phaseQueued:
 		// 排队中：第二行有文案了，徽章用省略号表示「等着」
 		if e.total > 0 {
-			label = formatPercent(e.progress())
+			label = format.Percent(e.progress())
 		} else {
 			label = "…"
 		}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/OShinTeam/OShinDownload/internal/format"
 	"fmt"
 	"runtime"
 	"strings"
@@ -96,7 +97,7 @@ func (a *application) sidebarView(c *ui.Context) {
 			ui.Column(c).FillWidth().Padding(t.Space(1.5), t.Space(2)).Gap(t.Space(1)).Children(func() {
 				ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
 					components.Icon(c, lucide.Zap()).Size(t.Space(3.5), t.Space(3.5)).TextColor(t.Accent)
-					components.Text(c, formatSpeed(total)).FontSize(t.Rem(.8)).TextColor(t.TextMuted).Grow(1)
+					components.Text(c, format.Speed(total)).FontSize(t.Rem(.8)).TextColor(t.TextMuted).Grow(1)
 				})
 				if queued > 0 {
 					components.Text(c, fmt.Sprintf("%d %s", queued, text("task.queued"))).
