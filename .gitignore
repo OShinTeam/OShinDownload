@@ -36,4 +36,5 @@ go.work.sum
 .codebuddy/
 
 # 无头渲染产出的界面快照
+# 测试在哪个包里跑就落在哪（现在在 internal/app），所以匹配任意层级
 _render/

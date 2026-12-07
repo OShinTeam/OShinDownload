@@ -1,4 +1,4 @@
-package main
+package app
 
 // 这组测试把界面渲染成 PNG，用来在没有窗口的环境里检查布局。
 // 走的是 mygo 自带的无头渲染器（ui.NewTester + Tester.Image），

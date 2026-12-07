@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"github.com/OShinTeam/OShinDownload/internal/config"
