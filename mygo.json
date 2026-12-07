@@ -1,7 +1,7 @@
 {
   "name": "OShinDownload",
   "identifier": "com.oshinteam.oshindownload",
-  "version": "0.1.0",
+  "version": "0.1.0-beta",
   "out": "build",
   "linux": { "webview": false }
 }

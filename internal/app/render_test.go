@@ -24,6 +24,7 @@ import (
 
 // renderApplication 造一个用于渲染的 application：
 // 配置写临时目录，不碰真实用户数据。
+// 版本号由 TestMain 从 mygo.json 注入，这里不用管。
 func renderApplication(t *testing.T) *application {
 	t.Helper()
 	dir := t.TempDir()

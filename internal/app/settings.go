@@ -119,8 +119,8 @@ func (a *application) settingsView(c *ui.Context) {
 				// ---- 关于 ----
 				section(c, i18n.Text("settings.about"))
 				ui.Column(c).FillWidth().Gap(t.Space(1.5)).Children(func() {
-					aboutRow(c, i18n.Text("settings.version"), appVersion)
-					aboutRow(c, i18n.Text("settings.engine"), "OShinD 1.0.0")
+					aboutRow(c, i18n.Text("settings.version"), appVersion())
+					aboutRow(c, i18n.Text("settings.engine"), "OShinD "+config.EngineVersion())
 					aboutRow(c, "GitHub", "OShinTeam/OShinDownload")
 				})
 

@@ -27,14 +27,17 @@ import (
 const (
 	appName       = "OShinDownload"
 	appIdentifier = "com.oshinteam.oshindownload"
-	appVersion    = "0.1.0"
 )
+
+// appVersion 返回界面显示的版本号。
+// 单一来源是 mygo.json：main 启动时解析并注入 config，这里只负责取。
+func appVersion() string { return config.AppVersion() }
 
 // Run 是应用入口：装配环境、建窗口、进事件循环。
 // 根目录的 main 只调这一个函数。
 func Run() {
 	mygo.App.SetName(appName)
-	mygo.App.SetVersion(appVersion)
+	mygo.App.SetVersion(appVersion())
 
 	// 用户数据目录固定到 identifier 下，避免不同产品的同名 app 互相覆盖配置
 	configBase, err := os.UserConfigDir()

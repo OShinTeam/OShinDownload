@@ -31,7 +31,7 @@ func (a *application) sidebarView(c *ui.Context) {
 				})
 				ui.Column(c).Gap(0).MinWidth(0).Shrink(1).Children(func() {
 					components.Text(c, appName).Bold().SingleLine().Ellipsis("…")
-					components.Text(c, appVersion).FontSize(t.Rem(.72)).TextColor(t.TextMuted).SingleLine()
+					components.Text(c, appVersion()).FontSize(t.Rem(.72)).TextColor(t.TextMuted).SingleLine()
 				})
 			})
 
