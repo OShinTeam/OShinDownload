@@ -3,7 +3,7 @@ module github.com/OShinTeam/OShinDownload
 go 1.27.3
 
 require (
-	github.com/egoist/mygo v0.10.0
+	github.com/egoist/mygo v0.11.1
 	github.com/mogumc/oshind v0.0.7-beta
 	github.com/oneo-me/onevra/source v0.2026.19
 )
