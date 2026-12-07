@@ -40,10 +40,14 @@ jobs:
 
   # 三个平台并行，各自把产物传成 artifact。
   #
-  # 只有 darwin 需要 macOS runner——dmg 和 codesign 只能在 macOS 上做。
-  # 但把它和另外两个平台放在同一个矩阵里并行跑，macOS 排队的时间就不会
-  # 拖住 Linux/Windows 的构建，也不会出现「等 macOS 分配 runner 时
-  # 其他平台干等着」的情况。
+  # 每个平台用原生 runner：
+  #   - Windows 上 mygo 自动下载 NSIS 生成安装包，签名用 signtool；
+  #     换到 Linux 就得手动装 makensis 和 osslsigncode。
+  #   - darwin 必须 macOS（dmg + codesign）。
+  #   - linux 留在 ubuntu。
+  #
+  # 并行是有意的：macOS runner 配额少、排队久，但它现在只拖慢自己，
+  # 不会让 Linux/Windows 干等。
   package:
     name: Package (${{ matrix.target }})
     needs: [version]
@@ -57,7 +61,7 @@ jobs:
             os: ubuntu-latest
           - target: windows/amd64
             artifact: windows-amd64
-            os: ubuntu-latest
+            os: windows-latest
           - target: darwin/universal
             artifact: darwin-universal
             os: macos-latest
@@ -71,25 +75,19 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
 
-      - name: Install NSIS (Linux)
-        if: runner.os == 'Linux' && startsWith(matrix.target, 'windows/')
-        run: sudo apt-get update && sudo apt-get install -y nsis
-
-      - name: Install NSIS (macOS)
-        # macOS runner 上没有 makensis，用 brew 装
-        if: runner.os == 'macOS'
-        run: brew install makensis
-
       - name: Build
         env:
           # 配了更新签名密钥才生效；没配则由 mygo 退化成 ad-hoc 签名
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+          # Windows 签名证书的密码，给 signtool 用；没配就是不签名
+          MYGO_WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.MYGO_WINDOWS_CERTIFICATE_PASSWORD }}
         run: |
           go tool mygo build \
             -platform ${{ matrix.target }} \
             -version "${{ needs.version.outputs.value }}"
 
       - name: Show artifacts
+        shell: bash
         run: find build -type f | sort
 
       - name: Upload artifact

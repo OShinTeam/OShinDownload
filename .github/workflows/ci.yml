@@ -96,24 +96,31 @@ jobs:
   # 那是同一个进程里依次编译三个目标，最慢的那个决定总时长。拆成矩阵后
   # 三个平台各占一台机器同时跑，墙钟时间约等于最慢的单平台。
   #
-  # 全部跑在 ubuntu-latest 上：mygo 不需要 cgo，Linux 就能编出三个平台的
-  # 产物。macOS 的 dmg 和签名只在 macOS 上做，那是 release.yml 的事，
-  # 日常 CI 不碰。
+  # 每个平台都用自己原生系统的 runner，不用 Linux 交叉编译：
+  #   - Windows 的安装包由 NSIS 生成，mygo 在 Windows 上会自动下载 NSIS，
+  #     在 Linux 上则要求预先装好 makensis（源码注释写得很清楚：
+  #     "Windows rarely has NSIS installed, so there mygo build downloads it...
+  #      elsewhere makensis must be installed"）。跑在 Windows 上就白拿这个能力。
+  #   - Windows 的代码签名在 Windows 上用 signtool（SDK 自带），在其他系统
+  #     必须装 osslsigncode。以后要签 exe，原生 runner 是唯一省事的路。
   #
   # 不写 needs：打包是最长的一环，让它跟检查同时开始，别排在检查后面。
   package:
     name: Package (${{ matrix.target }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: linux/amd64
             artifact: linux-amd64
+            os: ubuntu-latest
           - target: windows/amd64
             artifact: windows-amd64
+            os: windows-latest
           - target: darwin/universal
             artifact: darwin-universal
+            os: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
@@ -124,17 +131,14 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
 
-      - name: Install NSIS
-        # Windows 安装程序由 makensis 生成。
-        # 只在 windows 那个任务里装，省掉另外两个 job 的安装时间。
-        if: matrix.target == 'windows/amd64'
-        run: sudo apt-get update && sudo apt-get install -y nsis
-
       - name: Build
-        # darwin 目标在 Linux 上会跳过 dmg（需要 macOS），app bundle 照常产出。
+        # Windows 上 NSIS 由 mygo 自己下载，不用预装。
+        # darwin 目标留在 ubuntu：dmg 和签名需要 macOS，日常 CI 不碰，
+        # 那边只要 app bundle 能编出来就够。
         run: go tool mygo build -platform ${{ matrix.target }}
 
       - name: Show artifacts
+        shell: bash
         run: find build -type f | sort
 
       - name: Upload artifacts
