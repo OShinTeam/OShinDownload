@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号（不带 v 前缀，留空则用 tag）"
+        required: false
+
+permissions:
+  contents: write
+
+env:
+  GO_VERSION: "1.27.3"
+
+jobs:
+  # macOS 的签名、公证、磁盘映像只能在 macOS runner 上做，
+  # 所以这里必须用 macos-latest 而不是 Linux。
+  # 没配置签名密钥时会退化成临时签名（ad-hoc），产物能装但用户首次打开
+  # 需要手动放行——正式发布前务必配好 Secrets。
+  release:
+    name: Build & Release (macOS runner)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Install NSIS
+        # macOS runner 上没有 makensis，用 brew 装：Windows 安装程序要用。
+        run: brew install makensis
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            # tag 形如 v0.1.0，去掉前缀
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build all platforms
+        env:
+          # 配了签名身份才用；没配则由 mygo 退化成 ad-hoc 签名
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: |
+          go tool mygo build \
+            -platform darwin/universal,windows/amd64,linux/amd64 \
+            -version "${{ steps.ver.outputs.version }}"
+
+      - name: Show artifacts
+        run: find build -type f | sort
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: OShinDownload ${{ steps.ver.outputs.version }}
+          draft: true
+          # 只传用户要下载的产物，不传 .app 目录内部文件
+          files: |
+            build/darwin-universal/*.dmg
+            build/windows-amd64/*.exe
+            build/linux-amd64/*.deb
+            build/linux-amd64/*.rpm
+            build/linux-amd64/*.tar.gz
+            build/linux-amd64/PKGBUILD
+          fail_on_unmatched_files: false

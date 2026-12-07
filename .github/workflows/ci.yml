@@ -12,10 +12,10 @@ env:
   GO_VERSION: "1.27.3"
 
 jobs:
-  # 静态检查与单元测试。三种式样分工明确：
-  #   build/vet 管「能不能编译、有没有明显错误」
-  #   test      管「逻辑对不对」
-  #   race      管「并发有没有数据竞争」——这个必须开 cgo
+  # 静态检查与单元测试。
+  # 用 `go tool mygo vet` 而不是裸 `go vet`：mygo 的 vet 在 go vet 之外
+  # 还检查原生 UI 的模型错误（视图里读信号、视图外建元素等），
+  # 是框架唯一的静态守门人。
   check:
     name: Lint & Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -46,11 +46,8 @@ jobs:
             exit 1
           fi
 
-      - name: Build
-        run: go build ./...
-
-      - name: Vet
-        run: go vet ./...
+      - name: Vet (mygo + go)
+        run: go tool mygo vet
 
       - name: Test
         run: go test -count=1 ./...
@@ -90,18 +87,17 @@ jobs:
           fi
           echo "全仓库符合 gofmt"
 
-  # 交叉编译冒烟：确保三个平台的产物都能出来。
-  # 应用本身是 GUI，不做集成测试，只验证链接通过。
-  build-matrix:
-    name: Build (${{ matrix.goos }}/${{ matrix.goarch }})
+  # 用 mygo 自己的打包流程产出各平台安装包。
+  #
+  # 为什么不在 matrix 里分平台跑：mygo build 的 -platform 支持一次产出多个
+  # 目标，且不需要 cgo，一台 Linux 就能编出 macOS 和 Windows 的包。
+  # 分平台跑反而让「只在 macOS 生效」的步骤（签名、dmg）变得难控制。
+  #
+  # 正式发布走 release.yml，那里才处理签名与公证。
+  package:
+    name: Package (mygo build)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { goos: windows, goarch: amd64 }
-          - { goos: darwin, goarch: arm64 }
-          - { goos: linux, goarch: amd64 }
+    needs: [check]
     steps:
       - uses: actions/checkout@v4
 
@@ -111,9 +107,21 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
 
-      - name: Build
-        env:
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-          CGO_ENABLED: "0"
-        run: go build -trimpath -ldflags "-s -w" -o /dev/null .
+      - name: Install NSIS
+        # Windows 安装程序由 makensis 生成；Ubuntu runner 上装一下即可。
+        run: sudo apt-get update && sudo apt-get install -y nsis
+
+      - name: Build all platforms
+        # darwin 的 dmg 需要 macOS，会被跳过（输出里会提示），其余产物齐全。
+        run: go tool mygo build -platform darwin/universal,windows/amd64,linux/amd64
+
+      - name: Show artifacts
+        run: find build -type f | sort
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: oshindownload-packages
+          path: build/
+          if-no-files-found: error
+          retention-days: 7

@@ -141,20 +141,11 @@ func taskMenu(m *components.Menu, e download.Entry, a *application) {
 
 	// 复制链接：菜单回调在帧内执行，所以可以直接写剪贴板
 	if m.Item(i18n.Text("action.copyLink")).Chosen() {
-		if c := uiCurrentContext(); c != nil {
-			c.Services().WriteClipboard(e.URL)
-		}
+		currentServices.WriteClipboard(e.URL)
 	}
 	if m.Item(i18n.Text("action.remove")).Disabled(e.Phase == download.PhaseRunning || e.Phase == download.PhaseQueued).Chosen() {
 		a.confirmRemove = e.ID
 	}
-}
-
-// uiCurrentContext 返回当前帧的上下文。
-// 菜单回调运行在构建帧内，这里借 card 上的关联拿到上下文；
-// 由于没有更直接的入口，统一从 a.buildContext 取。
-func uiCurrentContext() *ui.Context {
-	return currentBuildContext
 }
 
 // statusText 状态文案（用于进度条的无障碍名称）

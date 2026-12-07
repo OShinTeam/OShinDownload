@@ -148,14 +148,19 @@ func (a *application) contentTitle(c *ui.Context) {
 }
 
 // contentView 右侧主区。顶部留出标题栏高度，其余交给各页自己排。
-// currentBuildContext 指向当前正在构建的帧上下文，供帧内回调（如右键菜单）
-// 访问剪贴板这类只允许在帧内调用的服务。
-// UI 全程单线程构建，所以一个包级变量足够。
-var currentBuildContext *ui.Context
+//
+// currentServices 保存当前帧所属窗口的服务接口，供帧内回调（如右键菜单）
+// 访问剪贴板这类只允许在 UI 线程调用的能力。
+//
+// 存 ui.Services 而不是 *ui.Context：Context 是帧对象，存进包级变量会让
+// 它活过自己那一帧，框架会判定为 UI 生命周期错误（mygo vet 会拦）。
+// Services 是值类型、内部用 weak pointer 持有窗口，不保留帧数据，
+// 也不阻止窗口被回收——框架文档明确说它是这种场景的正确载体。
+var currentServices ui.Services
 
 func (a *application) contentView(c *ui.Context) {
 	// 提示只能在这里塞给 MyGo：Context.Toast 是帧内 API
-	currentBuildContext = c
+	currentServices = c.Services()
 	a.flushToasts(c)
 
 	// 全局快捷键：Cmd/Ctrl+1/2/3 切页签，Cmd/Ctrl+V 粘贴链接直接开下
