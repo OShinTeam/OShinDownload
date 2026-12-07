@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/egoist/mygo v0.10.0
-	github.com/mogumc/oshind v0.0.0
+	github.com/mogumc/oshind v0.0.7-beta
 	github.com/oneo-me/onevra/source v0.2026.19
 )
 
@@ -23,5 +23,3 @@ require (
 	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/protobuf v1.36.11 // indirect
 )
-
-replace github.com/mogumc/oshind => ./third_party/oshind
