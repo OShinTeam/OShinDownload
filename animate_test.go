@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/oneo-me/onevra/source/shells/sidebar"
 )
 
 // diffRatio 返回两张图不同像素的占比
@@ -113,5 +112,3 @@ func TestTaskCardAnimates(t *testing.T) {
 	t.Logf("卡片差异: 空→首帧 %.4f, 首帧→稳定 %.4f",
 		diffRatio(empty, early), diffRatio(early, settled))
 }
-
-var _ = sidebar.HeaderHeight

@@ -209,25 +209,3 @@ func TestManagerRestoreSyncsSeq(t *testing.T) {
 		t.Errorf("新任务 ID = %d，应大于已有的最大 ID 7", newID)
 	}
 }
-
-// TestManagerFind 按 ID 取副本，改副本不影响内部记录
-func TestManagerFind(t *testing.T) {
-	m := NewManager(2, DefaultConfig(), nil, nil)
-	m.Restore([]Entry{{ID: 42, URL: "https://example.com/a.zip", Phase: PhasePaused}})
-
-	got, ok := m.Find(42)
-	if !ok {
-		t.Fatal("Find(42) 未命中")
-	}
-	if got.Phase != PhasePaused {
-		t.Errorf("Phase = %v", got.Phase)
-	}
-	got.Phase = PhaseDone // 改副本
-	again, _ := m.Find(42)
-	if again.Phase != PhasePaused {
-		t.Error("Find 返回的必须是副本，改副本不该影响内部状态")
-	}
-	if _, ok := m.Find(999); ok {
-		t.Error("不存在的 ID 应返回 false")
-	}
-}

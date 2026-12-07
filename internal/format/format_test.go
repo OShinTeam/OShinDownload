@@ -1,7 +1,6 @@
 package format
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -40,24 +39,6 @@ func TestETA(t *testing.T) {
 	// 6000 / 100 = 60s -> 1m
 	if got := ETA(6000, 100); got != "1m" {
 		t.Errorf("want 1m, got %q", got)
-	}
-}
-
-func TestTruncateMiddle(t *testing.T) {
-	if got := TruncateMiddle("short.txt", 40); got != "short.txt" {
-		t.Errorf("short name should pass through, got %q", got)
-	}
-	long := "averylongprefix-that-keeps-going-and-going-file.tar.gz"
-	got := TruncateMiddle(long, 24)
-	if len(long) <= 24 {
-		t.Fatal("test name should be longer than limit")
-	}
-	// 按 rune 数而不是字节数检查：省略号是多字节字符
-	if n := len([]rune(got)); n > 24 {
-		t.Errorf("truncated runes %d exceeds 24: %q", n, got)
-	}
-	if !strings.HasSuffix(got, ".gz") && !strings.HasSuffix(got, ".tar.gz") {
-		t.Errorf("extension not preserved: %q", got)
 	}
 }
 

@@ -1,9 +1,6 @@
 package main
 
 import (
-	"fmt"
-	"runtime"
-
 	"github.com/OShinTeam/OShinDownload/internal/config"
 	"github.com/OShinTeam/OShinDownload/internal/i18n"
 	"github.com/egoist/mygo"
@@ -82,37 +79,37 @@ func (a *application) settingsView(c *ui.Context) {
 						Label(i18n.Text("settings.ua")).Placeholder("Mozilla/5.0 …").FillWidth()
 				})
 
-			// ---- 外观与语言 ----
-			section(c, i18n.Text("settings.appearance"))
-			row(c, i18n.Text("settings.language"), i18n.Text("settings.language.hint"), func() {
-				// 语言用分段控件而不是下拉：只有两种，多一次点击没必要
-				choices := []string{i18n.LangZh, i18n.LangEn}
-				labels := []string{"中文", "English"}
-				index := 0
-				for i, ch := range choices {
-					if ch == a.draft.Language {
-						index = i
+				// ---- 外观与语言 ----
+				section(c, i18n.Text("settings.appearance"))
+				row(c, i18n.Text("settings.language"), i18n.Text("settings.language.hint"), func() {
+					// 语言用分段控件而不是下拉：只有两种，多一次点击没必要
+					choices := []string{i18n.LangZh, i18n.LangEn}
+					labels := []string{"中文", "English"}
+					index := 0
+					for i, ch := range choices {
+						if ch == a.draft.Language {
+							index = i
+						}
 					}
-				}
-				components.Tabs(c, &index, components.TabsSegmented, labels...)
-				if choices[index] != a.draft.Language {
-					a.draft.Language = choices[index]
-				}
-			})
-			row(c, i18n.Text("settings.theme"), i18n.Text("settings.theme.hint"), func() {
-				choices := []string{config.AppearanceSystem, config.AppearanceLight, config.AppearanceDark}
-				labels := []string{i18n.Text("settings.theme.system"), i18n.Text("settings.theme.light"), i18n.Text("settings.theme.dark")}
-				index := 0
-				for i, ch := range choices {
-					if ch == a.draft.Appearance {
-						index = i
+					components.Tabs(c, &index, components.TabsSegmented, labels...)
+					if choices[index] != a.draft.Language {
+						a.draft.Language = choices[index]
 					}
-				}
-				components.Tabs(c, &index, components.TabsSegmented, labels...)
-				if choices[index] != a.draft.Appearance {
-					a.draft.Appearance = choices[index]
-				}
-			})
+				})
+				row(c, i18n.Text("settings.theme"), i18n.Text("settings.theme.hint"), func() {
+					choices := []string{config.AppearanceSystem, config.AppearanceLight, config.AppearanceDark}
+					labels := []string{i18n.Text("settings.theme.system"), i18n.Text("settings.theme.light"), i18n.Text("settings.theme.dark")}
+					index := 0
+					for i, ch := range choices {
+						if ch == a.draft.Appearance {
+							index = i
+						}
+					}
+					components.Tabs(c, &index, components.TabsSegmented, labels...)
+					if choices[index] != a.draft.Appearance {
+						a.draft.Appearance = choices[index]
+					}
+				})
 
 				// ---- 托盘 ----
 				row(c, i18n.Text("settings.tray"), i18n.Text("settings.tray.hint"), func() {
@@ -222,7 +219,3 @@ func (a *application) saveSettings(c *ui.Context) {
 		a.shell.Window().Invalidate()
 	}
 }
-
-// 让 runtime 的引用有用（不同平台的外观处理在别处）
-var _ = runtime.GOOS
-var _ = fmt.Sprintf

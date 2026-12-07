@@ -8,7 +8,6 @@ package format
 import (
 	"fmt"
 	"math"
-	"strings"
 	"time"
 
 	"github.com/OShinTeam/OShinDownload/internal/i18n"
@@ -96,29 +95,4 @@ func When(t time.Time) string {
 	default:
 		return t.Format("01-02 15:04")
 	}
-}
-
-// TruncateMiddle 把过长的文件名从中间截断，保留扩展名。
-// 下载文件名常常前面一大串相同前缀，掐头去尾才看得出区别。
-func TruncateMiddle(s string, max int) string {
-	// 按 rune 而不是 byte 处理：中文文件名按字节切会切出半个字
-	runes := []rune(s)
-	if max <= 0 || len(runes) <= max {
-		return s
-	}
-	ext := ""
-	if i := strings.LastIndexByte(s, '.'); i > 0 && len(s)-i <= 8 {
-		ext = s[i:]
-	}
-	extLen := len([]rune(ext))
-	keepTail := extLen + 6
-	if keepTail >= max-1 {
-		// 扩展名本身就很长，只能砍扩展名
-		return string(runes[:max-1]) + "…"
-	}
-	head := max - keepTail - 1
-	if head < 4 {
-		return string(runes[:max-1]) + "…"
-	}
-	return string(runes[:head]) + "…" + string(runes[len(runes)-keepTail:])
 }

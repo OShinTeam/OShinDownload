@@ -19,7 +19,6 @@ import (
 	"github.com/OShinTeam/OShinDownload/internal/config"
 	"github.com/OShinTeam/OShinDownload/internal/download"
 	"github.com/egoist/mygo/ui"
-	"github.com/oneo-me/onevra/source/components"
 	"github.com/oneo-me/onevra/source/theme"
 )
 
@@ -185,5 +184,3 @@ func TestRenderToast(t *testing.T) {
 	abs := renderShell(t, a, "toast", 1080, 720, false)
 	_ = abs
 }
-
-var _ = components.ToastTop

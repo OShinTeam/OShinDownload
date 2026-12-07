@@ -11,7 +11,6 @@ import (
 	"github.com/OShinTeam/OShinDownload/internal/download"
 	"github.com/OShinTeam/OShinDownload/internal/format"
 	"github.com/OShinTeam/OShinDownload/internal/i18n"
-	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/components"
 	"github.com/oneo-me/onevra/source/icons/lucide"
@@ -367,6 +366,3 @@ func revealInFolder(path string) {
 	}
 	_ = cmd.Start()
 }
-
-// 让 mygo 的导入有用（Toast 走的是 window.Update 路径）
-var _ = mygo.App

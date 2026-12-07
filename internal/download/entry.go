@@ -92,11 +92,6 @@ func (e Entry) Progress() float64 {
 	return p
 }
 
-// IsActive 是否在跑或排队——这两种状态都还没停，控制器要允许暂停/取消。
-func (e Entry) IsActive() bool {
-	return e.Phase == PhaseRunning || e.Phase == PhaseQueued
-}
-
 // snapshot 是引擎任务的只读快照
 type snapshot struct {
 	phase      Phase

@@ -19,11 +19,11 @@ func (a *application) createTray() {
 		return
 	}
 	tray, err := mygo.NewTray(mygo.TrayOptions{
-		ID:          "main",
-		Icon:        icon,
-		ToolTip:     appName,
-		Title:       appName,
-		Menu:        nil,
+		ID:      "main",
+		Icon:    icon,
+		ToolTip: appName,
+		Title:   appName,
+		Menu:    nil,
 	})
 	if err != nil {
 		return

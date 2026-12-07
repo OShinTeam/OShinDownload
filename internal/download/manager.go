@@ -65,13 +65,6 @@ func (m *Manager) SetConfig(cfg Config) {
 	m.mu.Unlock()
 }
 
-// Config 返回当前默认提交参数的副本
-func (m *Manager) Config() Config {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.baseConfig
-}
-
 // SetLimit 更新并发上限，变小后不会打断已在跑的，只是不再递补
 func (m *Manager) SetLimit(limit int) {
 	if limit < 1 {
@@ -113,18 +106,6 @@ func (m *Manager) Counts() (running, queued, done, failed int) {
 		}
 	}
 	return
-}
-
-// Find 按界面主键取任务副本
-func (m *Manager) Find(id int64) (Entry, bool) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for _, e := range m.items {
-		if e.ID == id {
-			return *e, true
-		}
-	}
-	return Entry{}, false
 }
 
 // Add 新建任务。
