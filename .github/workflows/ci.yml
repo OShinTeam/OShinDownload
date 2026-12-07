@@ -78,11 +78,9 @@ jobs:
       - name: Check formatting
         shell: bash
         run: |
-          # 只检查 internal/ 与本次改动过的根包文件，避免历史遗留格式问题阻塞无关 PR。
-          # 根包几个文件（main.go / view.go 等）在本次重构前就不符合 gofmt，
-          # 全量收紧留到专门的一次格式化提交里做。
-          targets=$(find internal -name '*.go' 2>/dev/null || true)
-          unformatted=$(gofmt -l $targets)
+          # 全仓库检查。根包历史遗留的格式问题已在 style: 提交里一次修完，
+          # 从那之后这里应该恒为通过。
+          unformatted=$(gofmt -l . 2>/dev/null | grep -v '^$' || true)
           if [ -n "$unformatted" ]; then
             echo "::error::以下文件不符合 gofmt："
             echo "$unformatted"
@@ -90,7 +88,7 @@ jobs:
             gofmt -d $unformatted
             exit 1
           fi
-          echo "internal/ 全部符合 gofmt"
+          echo "全仓库符合 gofmt"
 
   # 交叉编译冒烟：确保三个平台的产物都能出来。
   # 应用本身是 GUI，不做集成测试，只验证链接通过。
