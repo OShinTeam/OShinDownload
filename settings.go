@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"runtime"
 
+	"github.com/OShinTeam/OShinDownload/internal/config"
+	"github.com/OShinTeam/OShinDownload/internal/i18n"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/components"
@@ -28,13 +30,13 @@ func (a *application) settingsView(c *ui.Context) {
 				Gap(t.Space(5)).Children(func() {
 
 				// ---- 下载 ----
-				section(c, text("settings.download"))
-				row(c, text("settings.dir"), text("settings.dir.hint"), func() {
+				section(c, i18n.Text("settings.download"))
+				row(c, i18n.Text("settings.dir"), i18n.Text("settings.dir.hint"), func() {
 					ui.Row(c).FillWidth().Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 						components.TextBox(c, &a.draft.DownloadDir, components.TextBoxOptions{
 							LeadingIcon: lucide.Folder(),
-						}).Label(text("settings.dir")).Grow(1)
-						if components.Button(c, text("settings.choose"), components.ButtonOutline).Clicked() {
+						}).Label(i18n.Text("settings.dir")).Grow(1)
+						if components.Button(c, i18n.Text("settings.choose"), components.ButtonOutline).Clicked() {
 							if dir, ok := a.chooseDirectory(c); ok {
 								a.draft.DownloadDir = dir
 							}
@@ -43,7 +45,7 @@ func (a *application) settingsView(c *ui.Context) {
 				})
 
 				// ---- 并发连接 ----
-				row(c, text("settings.connections"), text("settings.connections.hint"), func() {
+				row(c, i18n.Text("settings.connections"), i18n.Text("settings.connections.hint"), func() {
 					value := float64(a.draft.MaxConnections)
 					components.NumberInput(c, &value, 1, 64, 1).MinWidth(t.Space(18))
 					if int(value) != a.draft.MaxConnections {
@@ -52,7 +54,7 @@ func (a *application) settingsView(c *ui.Context) {
 				})
 
 				// ---- 分片大小 ----
-				row(c, text("settings.chunk"), text("settings.chunk.hint"), func() {
+				row(c, i18n.Text("settings.chunk"), i18n.Text("settings.chunk.hint"), func() {
 					// 以 MB 为单位编辑（引擎按 KB 收），4/8/16/32 是常见档位。
 					// 单位跟输入框并排，掉到第二行会看起来像另一个字段的说明。
 					ui.Row(c).Gap(t.Space(1.5)).AlignItems(ui.Center).Children(func() {
@@ -61,12 +63,12 @@ func (a *application) settingsView(c *ui.Context) {
 						if kb := int(value) * 1024; kb != a.draft.ChunkSizeKB {
 							a.draft.ChunkSizeKB = kb
 						}
-						components.Text(c, text("settings.unit.mb")).FontSize(t.Rem(.85)).TextColor(t.TextMuted)
+						components.Text(c, i18n.Text("settings.unit.mb")).FontSize(t.Rem(.85)).TextColor(t.TextMuted)
 					})
 				})
 
 				// ---- 同时下载数 ----
-				row(c, text("settings.concurrent"), text("settings.concurrent.hint"), func() {
+				row(c, i18n.Text("settings.concurrent"), i18n.Text("settings.concurrent.hint"), func() {
 					value := float64(a.draft.MaxConcurrent)
 					components.NumberInput(c, &value, 1, 16, 1).MinWidth(t.Space(18))
 					if int(value) != a.draft.MaxConcurrent {
@@ -75,16 +77,16 @@ func (a *application) settingsView(c *ui.Context) {
 				})
 
 				// ---- User-Agent ----
-				row(c, text("settings.ua"), text("settings.ua.hint"), func() {
+				row(c, i18n.Text("settings.ua"), i18n.Text("settings.ua.hint"), func() {
 					components.TextBox(c, &a.draft.UserAgent, components.TextBoxOptions{}).
-						Label(text("settings.ua")).Placeholder("Mozilla/5.0 …").FillWidth()
+						Label(i18n.Text("settings.ua")).Placeholder("Mozilla/5.0 …").FillWidth()
 				})
 
 			// ---- 外观与语言 ----
-			section(c, text("settings.appearance"))
-			row(c, text("settings.language"), text("settings.language.hint"), func() {
+			section(c, i18n.Text("settings.appearance"))
+			row(c, i18n.Text("settings.language"), i18n.Text("settings.language.hint"), func() {
 				// 语言用分段控件而不是下拉：只有两种，多一次点击没必要
-				choices := []string{langZh, langEn}
+				choices := []string{i18n.LangZh, i18n.LangEn}
 				labels := []string{"中文", "English"}
 				index := 0
 				for i, ch := range choices {
@@ -97,9 +99,9 @@ func (a *application) settingsView(c *ui.Context) {
 					a.draft.Language = choices[index]
 				}
 			})
-			row(c, text("settings.theme"), text("settings.theme.hint"), func() {
-				choices := []string{appearanceSystem, appearanceLight, appearanceDark}
-				labels := []string{text("settings.theme.system"), text("settings.theme.light"), text("settings.theme.dark")}
+			row(c, i18n.Text("settings.theme"), i18n.Text("settings.theme.hint"), func() {
+				choices := []string{config.AppearanceSystem, config.AppearanceLight, config.AppearanceDark}
+				labels := []string{i18n.Text("settings.theme.system"), i18n.Text("settings.theme.light"), i18n.Text("settings.theme.dark")}
 				index := 0
 				for i, ch := range choices {
 					if ch == a.draft.Appearance {
@@ -113,15 +115,15 @@ func (a *application) settingsView(c *ui.Context) {
 			})
 
 				// ---- 托盘 ----
-				row(c, text("settings.tray"), text("settings.tray.hint"), func() {
-					components.Switch(c, &a.draft.CloseToTray, text("settings.tray"), components.SwitchOptions{HideLabel: true})
+				row(c, i18n.Text("settings.tray"), i18n.Text("settings.tray.hint"), func() {
+					components.Switch(c, &a.draft.CloseToTray, i18n.Text("settings.tray"), components.SwitchOptions{HideLabel: true})
 				})
 
 				// ---- 关于 ----
-				section(c, text("settings.about"))
+				section(c, i18n.Text("settings.about"))
 				ui.Column(c).FillWidth().Gap(t.Space(1.5)).Children(func() {
-					aboutRow(c, text("settings.version"), appVersion)
-					aboutRow(c, text("settings.engine"), "OShinD 1.0.0")
+					aboutRow(c, i18n.Text("settings.version"), appVersion)
+					aboutRow(c, i18n.Text("settings.engine"), "OShinD 1.0.0")
 					aboutRow(c, "GitHub", "OShinTeam/OShinDownload")
 				})
 
@@ -134,14 +136,14 @@ func (a *application) settingsView(c *ui.Context) {
 		ui.Row(c).FillWidth().Shrink(0).AlignItems(ui.Center).Gap(t.Space(2)).
 			Padding(t.Space(3), t.Space(6)).Children(func() {
 			if dirty {
-				components.Text(c, text("settings.unsaved")).FontSize(t.Rem(.82)).TextColor(t.Warning).Grow(1)
+				components.Text(c, i18n.Text("settings.unsaved")).FontSize(t.Rem(.82)).TextColor(t.Warning).Grow(1)
 			} else {
 				components.Text(c, "").Grow(1)
 			}
-			if components.Button(c, text("settings.reset"), components.ButtonGhost).Clicked() {
-				a.draft = defaultSettings()
+			if components.Button(c, i18n.Text("settings.reset"), components.ButtonGhost).Clicked() {
+				a.draft = config.DefaultSettings()
 			}
-			if components.Button(c, text("settings.save"), components.ButtonPrimary).Disabled(!dirty).Clicked() {
+			if components.Button(c, i18n.Text("settings.save"), components.ButtonPrimary).Disabled(!dirty).Clicked() {
 				a.saveSettings(c)
 			}
 		})
@@ -190,7 +192,7 @@ func (a *application) chooseDirectory(c *ui.Context) (string, bool) {
 	}
 	dirs, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 		Parent:      parent,
-		Title:       text("settings.dir"),
+		Title:       i18n.Text("settings.dir"),
 		Directory:   true,
 		DefaultPath: a.draft.DownloadDir,
 	})
@@ -210,12 +212,12 @@ func (a *application) saveSettings(c *ui.Context) {
 	a.draft = a.store.Get()
 
 	// 立即生效：语言、外观、任务参数、并发上限
-	setLanguage(next.Language)
+	i18n.SetLanguage(next.Language)
 	mygo.Theme.SetSource(mygo.ThemeSource(next.Appearance))
 	setTaskConfig(taskConfigFromSettings(next))
 	a.manager.SetLimit(next.MaxConcurrent)
 
-	a.toast(text("settings.saved"))
+	a.toast(i18n.Text("settings.saved"))
 	if a.shell != nil {
 		a.shell.Window().Invalidate()
 	}

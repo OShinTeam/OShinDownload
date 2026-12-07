@@ -1,12 +1,13 @@
 package main
 
 import (
-	"github.com/OShinTeam/OShinDownload/internal/format"
 	"fmt"
 	"runtime"
 	"strings"
 	"time"
 
+	"github.com/OShinTeam/OShinDownload/internal/format"
+	"github.com/OShinTeam/OShinDownload/internal/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/components"
 	"github.com/oneo-me/onevra/source/icons/lucide"
@@ -79,10 +80,10 @@ func (a *application) sidebarView(c *ui.Context) {
 		}
 
 		// 「下载中」的角标包含排队数量：用户关心的是「还有几个没下来」
-		navItem(text("nav.downloading"), "download", 0, running+queued, true)
-		navItem(text("nav.finished"), "check", 1, done, false)
+		navItem(i18n.Text("nav.downloading"), "download", 0, running+queued, true)
+		navItem(i18n.Text("nav.finished"), "check", 1, done, false)
 		ui.Box(c).Height(t.Space(1))
-		navItem(text("nav.settings"), "settings", 2, 0, false)
+		navItem(i18n.Text("nav.settings"), "settings", 2, 0, false)
 
 		ui.Spacer(c)
 
@@ -100,7 +101,7 @@ func (a *application) sidebarView(c *ui.Context) {
 					components.Text(c, format.Speed(total)).FontSize(t.Rem(.8)).TextColor(t.TextMuted).Grow(1)
 				})
 				if queued > 0 {
-					components.Text(c, fmt.Sprintf("%d %s", queued, text("task.queued"))).
+					components.Text(c, fmt.Sprintf("%d %s", queued, i18n.Text("task.queued"))).
 						FontSize(t.Rem(.72)).TextColor(t.TextMuted)
 				}
 			})
@@ -122,11 +123,11 @@ func (a *application) sidebarToolbar(c *ui.Context) {
 	}
 	ui.Row(c).FillWidth().Gap(t.Space(1)).AlignItems(ui.Center).Children(func() {
 		if running+queued > 0 {
-			if components.Button(c, text("action.pauseAll"), components.ButtonGhost).FillWidth().Clicked() {
+			if components.Button(c, i18n.Text("action.pauseAll"), components.ButtonGhost).FillWidth().Clicked() {
 				a.manager.PauseAll()
 			}
 		} else if paused > 0 {
-			if components.Button(c, text("action.resumeAll"), components.ButtonGhost).FillWidth().Clicked() {
+			if components.Button(c, i18n.Text("action.resumeAll"), components.ButtonGhost).FillWidth().Clicked() {
 				a.manager.ResumeAll()
 			}
 		}
@@ -138,11 +139,11 @@ func (a *application) contentTitle(c *ui.Context) {
 	t := c.Theme()
 	switch a.tab {
 	case 0:
-		components.Text(c, text("nav.downloading")).Bold().FontSize(t.Rem(1)).SingleLine()
+		components.Text(c, i18n.Text("nav.downloading")).Bold().FontSize(t.Rem(1)).SingleLine()
 	case 1:
-		components.Text(c, text("nav.finished")).Bold().FontSize(t.Rem(1)).SingleLine()
+		components.Text(c, i18n.Text("nav.finished")).Bold().FontSize(t.Rem(1)).SingleLine()
 	default:
-		components.Text(c, text("nav.settings")).Bold().FontSize(t.Rem(1)).SingleLine()
+		components.Text(c, i18n.Text("nav.settings")).Bold().FontSize(t.Rem(1)).SingleLine()
 	}
 }
 
@@ -232,7 +233,7 @@ func (a *application) downloadingView(c *ui.Context) {
 			}
 			box := components.TextBox(c, &a.newURL, components.TextBoxOptions{
 				LeadingIcon: lucide.Link(),
-			}).Placeholder(text("new.placeholder")).Label(text("new.label")).FillWidth()
+			}).Placeholder(i18n.Text("new.placeholder")).Label(i18n.Text("new.label")).FillWidth()
 			// 回车直接开始，这是下载工具最顺手的交互
 			if box.Submitted() {
 				submit()
@@ -244,7 +245,7 @@ func (a *application) downloadingView(c *ui.Context) {
 					components.Text(c, a.store.Get().DownloadDir).TextColor(t.TextMuted).
 						FontSize(t.Rem(.75)).Grow(1).SingleLine().Ellipsis("…")
 				}
-				if components.Button(c, text("new.submit"), components.ButtonPrimary).Clicked() {
+				if components.Button(c, i18n.Text("new.submit"), components.ButtonPrimary).Clicked() {
 					submit()
 				}
 			})
@@ -255,7 +256,7 @@ func (a *application) downloadingView(c *ui.Context) {
 		// 任务列表
 		items := a.activeTasks()
 		if len(items) == 0 {
-			emptyState(c, lucide.ArrowDown(), text("empty.downloading"), text("empty.downloadingHint"))
+			emptyState(c, lucide.ArrowDown(), i18n.Text("empty.downloading"), i18n.Text("empty.downloadingHint"))
 			return
 		}
 		components.ScrollView(c, components.ScrollViewOptions{}).Fill().Children(func() {
@@ -274,7 +275,7 @@ func (a *application) finishedView(c *ui.Context) {
 	t := c.Theme()
 	items := a.finishedTasks()
 	if len(items) == 0 {
-		emptyState(c, lucide.CircleCheck(), text("empty.finished"), text("empty.finishedHint"))
+		emptyState(c, lucide.CircleCheck(), i18n.Text("empty.finished"), i18n.Text("empty.finishedHint"))
 		return
 	}
 	ui.Column(c).Fill().MinHeight(0).Children(func() {
@@ -282,7 +283,7 @@ func (a *application) finishedView(c *ui.Context) {
 		ui.Row(c).FillWidth().Shrink(0).Padding(t.Space(3), t.Space(6)).AlignItems(ui.Center).Gap(t.Space(2)).
 			Children(func() {
 				components.Text(c, fmt.Sprintf("%d", len(items))).FontSize(t.Rem(.85)).TextColor(t.TextMuted).Grow(1)
-				if components.Button(c, text("action.clear"), components.ButtonGhost).Clicked() {
+				if components.Button(c, i18n.Text("action.clear"), components.ButtonGhost).Clicked() {
 					a.confirmClear = true
 				}
 			})
@@ -324,17 +325,17 @@ func (a *application) finishedTasks() []entry {
 func (a *application) submitNewURL(c *ui.Context) {
 	raw := a.newURL
 	if raw == "" {
-		a.inputErr = text("new.err.empty")
+		a.inputErr = i18n.Text("new.err.empty")
 		return
 	}
 	if !hasSupportedScheme(raw) {
-		a.inputErr = text("new.err.scheme")
+		a.inputErr = i18n.Text("new.err.scheme")
 		return
 	}
 	cfg := currentTaskConfig()
 	cfg.Dir = a.store.Get().DownloadDir
 	if _, err := a.manager.Add(raw, cfg); err != nil {
-		a.inputErr = text("new.err.scheme")
+		a.inputErr = i18n.Text("new.err.scheme")
 		return
 	}
 	a.inputErr = ""
@@ -366,11 +367,11 @@ func (a *application) dialogs(c *ui.Context) {
 	// 删除单个任务
 	if a.confirmRemove != 0 {
 		result := components.AlertDialog(c, ptrBool(a.confirmRemove != 0), components.AlertDialogOptions{
-			DialogOptions: components.DialogOptions{Label: text("confirm.remove.title")},
-			Title:         text("confirm.remove.title"),
-			Message:       text("confirm.remove.body"),
-			ConfirmLabel:  text("confirm.remove.ok"),
-			CancelLabel:   text("confirm.cancel"),
+			DialogOptions: components.DialogOptions{Label: i18n.Text("confirm.remove.title")},
+			Title:         i18n.Text("confirm.remove.title"),
+			Message:       i18n.Text("confirm.remove.body"),
+			ConfirmLabel:  i18n.Text("confirm.remove.ok"),
+			CancelLabel:   i18n.Text("confirm.cancel"),
 		})
 		switch result {
 		case components.DialogConfirmed:
@@ -384,17 +385,17 @@ func (a *application) dialogs(c *ui.Context) {
 	// 批量清理
 	if a.confirmClear {
 		result := components.AlertDialog(c, ptrBool(a.confirmClear), components.AlertDialogOptions{
-			DialogOptions: components.DialogOptions{Label: text("confirm.clear.title")},
-			Title:         text("confirm.clear.title"),
-			Message:       text("confirm.clear.body"),
-			ConfirmLabel:  text("confirm.clear.ok"),
-			CancelLabel:   text("confirm.cancel"),
+			DialogOptions: components.DialogOptions{Label: i18n.Text("confirm.clear.title")},
+			Title:         i18n.Text("confirm.clear.title"),
+			Message:       i18n.Text("confirm.clear.body"),
+			ConfirmLabel:  i18n.Text("confirm.clear.ok"),
+			CancelLabel:   i18n.Text("confirm.cancel"),
 		})
 		switch result {
 		case components.DialogConfirmed:
 			n := a.manager.ClearFinished()
 			a.confirmClear = false
-			a.toast(fmt.Sprintf(text("toast.cleared"), n))
+			a.toast(fmt.Sprintf(i18n.Text("toast.cleared"), n))
 		case components.DialogCancelled:
 			a.confirmClear = false
 		}

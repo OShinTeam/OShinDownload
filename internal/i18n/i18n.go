@@ -216,7 +216,7 @@ var textsEn = map[string]string{
 	"task.failed":    "Failed",
 	"task.canceled":  "Canceled",
 
-	"task.failedHint":   "Click Resume to retry",
+	"task.failedHint": "Click Resume to retry",
 
 	// ---- Task actions ----
 	"action.pause":     "Pause",

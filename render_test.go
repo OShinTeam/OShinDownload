@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/OShinTeam/OShinDownload/internal/config"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/components"
 	"github.com/oneo-me/onevra/source/theme"
@@ -26,7 +27,7 @@ import (
 func renderApplication(t *testing.T) *application {
 	t.Helper()
 	dir := t.TempDir()
-	store := loadConfigStore(filepath.Join(dir, "settings.json"))
+	store := config.Load(filepath.Join(dir, "settings.json"))
 	a := newApplication(store, dir)
 	a.ready = true
 	return a

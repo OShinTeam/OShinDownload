@@ -1,7 +1,6 @@
 package main
 
 import (
-	"github.com/OShinTeam/OShinDownload/internal/format"
 	"fmt"
 	"os"
 	"os/exec"
@@ -9,6 +8,8 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/OShinTeam/OShinDownload/internal/format"
+	"github.com/OShinTeam/OShinDownload/internal/i18n"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/components"
@@ -75,27 +76,27 @@ func taskCard(c *ui.Context, e entry, a *application) {
 
 			// 完成态：打开文件 / 定位
 			if e.phase == phaseDone {
-				if components.IconButton(c, lucide.FolderOpen(), text("action.openDir"), components.IconButtonPlain).Clicked() {
+				if components.IconButton(c, lucide.FolderOpen(), i18n.Text("action.openDir"), components.IconButtonPlain).Clicked() {
 					revealInFolder(filepath.Join(e.dir, e.fileName))
 				}
-				if components.IconButton(c, lucide.ExternalLink(), text("action.openFile"), components.IconButtonPlain).Clicked() {
+				if components.IconButton(c, lucide.ExternalLink(), i18n.Text("action.openFile"), components.IconButtonPlain).Clicked() {
 					openFile(filepath.Join(e.dir, e.fileName))
 				}
 			}
 
 			// 运行/排队：暂停 + 取消
 			if e.phase == phaseRunning || e.phase == phaseQueued {
-				if components.IconButton(c, lucide.Pause(), text("action.pause"), components.IconButtonPlain).Clicked() {
+				if components.IconButton(c, lucide.Pause(), i18n.Text("action.pause"), components.IconButtonPlain).Clicked() {
 					a.manager.Pause(e.id)
 				}
-				if components.IconButton(c, lucide.X(), text("action.cancel"), components.IconButtonPlain).Clicked() {
+				if components.IconButton(c, lucide.X(), i18n.Text("action.cancel"), components.IconButtonPlain).Clicked() {
 					a.manager.Cancel(e.id)
 				}
 			}
 
 			// 暂停/失败/取消：继续（取消态只给删除）
 			if e.phase == phasePaused || e.phase == phaseFailed {
-				if components.IconButton(c, lucide.Play(), text("action.resume"), components.IconButtonPlain).Clicked() {
+				if components.IconButton(c, lucide.Play(), i18n.Text("action.resume"), components.IconButtonPlain).Clicked() {
 					cfg := currentTaskConfig()
 					cfg.Dir = e.dir
 					_ = a.manager.Resume(e.id, cfg)
@@ -104,7 +105,7 @@ func taskCard(c *ui.Context, e entry, a *application) {
 
 			// 删除：除了正在跑的，都直接问一下
 			if e.phase != phaseRunning && e.phase != phaseQueued {
-				if components.IconButton(c, lucide.Trash(), text("action.remove"), components.IconButtonPlain).Clicked() {
+				if components.IconButton(c, lucide.Trash(), i18n.Text("action.remove"), components.IconButtonPlain).Clicked() {
 					a.confirmRemove = e.id
 				}
 			}
@@ -118,23 +119,23 @@ func taskMenu(m *components.Menu, e entry, a *application) {
 
 	switch e.phase {
 	case phaseDone:
-		if m.Item(text("action.openFile")).Chosen() {
+		if m.Item(i18n.Text("action.openFile")).Chosen() {
 			openFile(full)
 		}
-		if m.Item(text("action.openDir")).Chosen() {
+		if m.Item(i18n.Text("action.openDir")).Chosen() {
 			revealInFolder(full)
 		}
 		m.Separator()
 	case phaseRunning, phaseQueued:
-		if m.Item(text("action.pause")).Chosen() {
+		if m.Item(i18n.Text("action.pause")).Chosen() {
 			a.manager.Pause(e.id)
 		}
-		if m.Item(text("action.cancel")).Chosen() {
+		if m.Item(i18n.Text("action.cancel")).Chosen() {
 			a.manager.Cancel(e.id)
 		}
 		m.Separator()
 	case phasePaused, phaseFailed:
-		if m.Item(text("action.resume")).Chosen() {
+		if m.Item(i18n.Text("action.resume")).Chosen() {
 			cfg := currentTaskConfig()
 			cfg.Dir = e.dir
 			_ = a.manager.Resume(e.id, cfg)
@@ -143,12 +144,12 @@ func taskMenu(m *components.Menu, e entry, a *application) {
 	}
 
 	// 复制链接：菜单回调在帧内执行，所以可以直接写剪贴板
-	if m.Item(text("action.copyLink")).Chosen() {
+	if m.Item(i18n.Text("action.copyLink")).Chosen() {
 		if c := uiCurrentContext(); c != nil {
 			c.Services().WriteClipboard(e.url)
 		}
 	}
-	if m.Item(text("action.remove")).Disabled(e.phase == phaseRunning || e.phase == phaseQueued).Chosen() {
+	if m.Item(i18n.Text("action.remove")).Disabled(e.phase == phaseRunning || e.phase == phaseQueued).Chosen() {
 		a.confirmRemove = e.id
 	}
 }
@@ -164,20 +165,20 @@ func uiCurrentContext() *ui.Context {
 func statusText(e entry) string {
 	switch e.phase {
 	case phaseQueued:
-		return text("task.queued")
+		return i18n.Text("task.queued")
 	case phaseRunning:
 		if e.total <= 0 {
-			return text("list.waiting")
+			return i18n.Text("list.waiting")
 		}
-		return text("task.running")
+		return i18n.Text("task.running")
 	case phasePaused:
-		return text("task.paused")
+		return i18n.Text("task.paused")
 	case phaseDone:
-		return text("task.done")
+		return i18n.Text("task.done")
 	case phaseFailed:
-		return text("task.failed")
+		return i18n.Text("task.failed")
 	case phaseCanceled:
-		return text("task.canceled")
+		return i18n.Text("task.canceled")
 	}
 	return ""
 }
@@ -188,14 +189,14 @@ func statusText(e entry) string {
 func statusLine(e entry) string {
 	switch e.phase {
 	case phaseFailed:
-		return text("task.failedHint")
+		return i18n.Text("task.failedHint")
 	case phaseQueued:
-		return text("task.queued")
+		return i18n.Text("task.queued")
 	case phaseCanceled:
-		return text("task.canceled")
+		return i18n.Text("task.canceled")
 	case phaseDone:
 		if e.verifyNote != "" && e.verifyNote != "skipped" && e.verifyNote != "failed" {
-			return fmt.Sprintf("%s · %s %s", format.Bytes(e.total), e.verifyNote, text("task.verified"))
+			return fmt.Sprintf("%s · %s %s", format.Bytes(e.total), e.verifyNote, i18n.Text("task.verified"))
 		}
 		return format.Bytes(e.total)
 	}
@@ -216,13 +217,13 @@ func metricLine(e entry) string {
 		if e.speed > 0 {
 			parts = append(parts, format.Speed(e.speed))
 		} else {
-			parts = append(parts, text("task.probing"))
+			parts = append(parts, i18n.Text("task.probing"))
 		}
 		if eta := format.ETA(e.total-e.downloaded, e.speed); eta != "" {
-			parts = append(parts, fmt.Sprintf(text("unit.eta"), eta))
+			parts = append(parts, fmt.Sprintf(i18n.Text("unit.eta"), eta))
 		}
 		if e.chunks > 0 {
-			parts = append(parts, fmt.Sprintf(text("list.chunks"), e.chunks))
+			parts = append(parts, fmt.Sprintf(i18n.Text("list.chunks"), e.chunks))
 		}
 		return joinParts(parts)
 	case phasePaused:

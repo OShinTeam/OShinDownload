@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/OShinTeam/OShinDownload/internal/config"
+	"github.com/OShinTeam/OShinDownload/internal/i18n"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/components"
@@ -33,11 +35,11 @@ func main() {
 	dataDir := filepath.Join(configBase, appIdentifier)
 	mygo.App.SetPath(mygo.PathUserData, dataDir)
 
-	store := loadConfigStore(filepath.Join(dataDir, "settings.json"))
+	store := config.Load(filepath.Join(dataDir, "settings.json"))
 
 	// 外观与语言必须在建窗口前设好，否则启动瞬间会闪一下系统主题/语言再切过去
 	mygo.Theme.SetSource(mygo.ThemeSource(store.Get().Appearance))
-	setLanguage(store.Get().Language)
+	i18n.SetLanguage(store.Get().Language)
 
 	// 单实例：第二次启动把已有窗口唤回前台，而不是开第二个进程
 	if !mygo.App.RequestSingleInstanceLock() {
@@ -69,7 +71,7 @@ func main() {
 // 线程约束：manager 内部的引擎交互有自己的锁；这里其余字段都只在 UI 线程
 // 读写。后台轮询通过 Window.Invalidate 把重绘请求投回主线程。
 type application struct {
-	store   *configStore
+	store   *config.Store
 	dataDir string
 	manager *downloadManager
 
@@ -87,7 +89,7 @@ type application struct {
 	inputErr string
 
 	// 设置页的编辑副本：改了没保存，离开即丢弃
-	draft settings
+	draft config.Settings
 
 	// 待确认删除的任务 id，0 表示没有
 	confirmRemove int64
@@ -98,7 +100,7 @@ type application struct {
 	confirmClear bool
 }
 
-func newApplication(store *configStore, dataDir string) *application {
+func newApplication(store *config.Store, dataDir string) *application {
 	a := &application{
 		store:   store,
 		dataDir: dataDir,
@@ -111,7 +113,7 @@ func newApplication(store *configStore, dataDir string) *application {
 }
 
 // taskConfigFromSettings 把设置映射成引擎参数
-func taskConfigFromSettings(s settings) taskConfig {
+func taskConfigFromSettings(s config.Settings) taskConfig {
 	return taskConfig{
 		Dir:         s.DownloadDir,
 		Connections: s.MaxConnections,
@@ -199,7 +201,7 @@ func (a *application) onWindowClose(e *mygo.CloseEvent) {
 		a.shell.Window().Hide()
 		if !a.hidNote {
 			a.hidNote = true
-			a.toast(text("toast.hiddenToTray"))
+			a.toast(i18n.Text("toast.hiddenToTray"))
 		}
 		return
 	}
@@ -269,12 +271,12 @@ func (a *application) onTaskFinished(e *entry) {
 	}
 	visible := a.shell != nil && a.shell.Window().IsVisible() && a.shell.Window().IsFocused()
 	if visible {
-		a.toast(text("toast.finished", e.fileName))
+		a.toast(i18n.Text("toast.finished", e.fileName))
 		return
 	}
 	n := mygo.NewNotification(mygo.NotificationOptions{
 		Title:   appName,
-		Body:    text("toast.finished", e.fileName),
+		Body:    i18n.Text("toast.finished", e.fileName),
 		Group:   "downloads",
 		Silent:  false,
 	})

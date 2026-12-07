@@ -1,9 +1,10 @@
 package main
 
 import (
-	"github.com/OShinTeam/OShinDownload/internal/format"
 	"runtime"
 
+	"github.com/OShinTeam/OShinDownload/internal/format"
+	"github.com/OShinTeam/OShinDownload/internal/i18n"
 	"github.com/egoist/mygo"
 )
 
@@ -29,9 +30,9 @@ func (a *application) createTray() {
 	a.tray = tray
 
 	menu := mygo.NewMenu([]*mygo.MenuItem{
-		{Label: text("tray.show"), Click: func(*mygo.MenuItem, *mygo.Window) { a.reopen() }},
+		{Label: i18n.Text("tray.show"), Click: func(*mygo.MenuItem, *mygo.Window) { a.reopen() }},
 		mygo.Separator(),
-		{Label: text("tray.quit"), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
+		{Label: i18n.Text("tray.quit"), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 	})
 
 	if runtime.GOOS == "linux" {
