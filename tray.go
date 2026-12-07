@@ -3,6 +3,7 @@ package main
 import (
 	"runtime"
 
+	"github.com/OShinTeam/OShinDownload/internal/download"
 	"github.com/OShinTeam/OShinDownload/internal/format"
 	"github.com/OShinTeam/OShinDownload/internal/i18n"
 	"github.com/egoist/mygo"
@@ -68,8 +69,8 @@ func (a *application) updateTrayTitle() {
 	}
 	var total float64
 	for _, e := range a.manager.List() {
-		if e.phase == phaseRunning {
-			total += e.speed
+		if e.Phase == download.PhaseRunning {
+			total += e.Speed
 		}
 	}
 	a.tray.SetTitle(appName + "  " + format.Speed(total))

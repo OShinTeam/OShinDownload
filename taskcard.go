@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/OShinTeam/OShinDownload/internal/download"
 	"github.com/OShinTeam/OShinDownload/internal/format"
 	"github.com/OShinTeam/OShinDownload/internal/i18n"
 	"github.com/egoist/mygo"
@@ -21,11 +22,11 @@ import (
 // 信息层级：文件名最重，进度条次之，速度/剩余/分片这些辅助信息最轻。
 // 操作按状态给：跑着的只给「暂停 / 取消」，停下的给「继续 / 删除」，
 // 完成的给「打开 / 定位」。状态越多界面越乱，所以每种状态只留最该做的两三个。
-func taskCard(c *ui.Context, e entry, a *application) {
+func taskCard(c *ui.Context, e download.Entry, a *application) {
 	t := c.Theme()
 	selected := false
 
-	card := ui.Column(c).Key(e.id).FillWidth().Shrink(0).Gap(t.Space(2)).
+	card := ui.Column(c).Key(e.ID).FillWidth().Shrink(0).Gap(t.Space(2)).
 		Padding(t.Space(3), t.Space(4)).Radius(t.Space(2.5)).
 		Border(1, t.Border).Background(t.Surface).
 		Transition(ui.ElementTransition{
@@ -48,11 +49,11 @@ func taskCard(c *ui.Context, e entry, a *application) {
 
 		// 第一行：文件名 + 状态徽章
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(2)).Children(func() {
-			components.Icon(c, fileIconFor(e.fileName)).Size(t.Space(4.5), t.Space(4.5)).
+			components.Icon(c, fileIconFor(e.FileName)).Size(t.Space(4.5), t.Space(4.5)).
 				TextColor(statusColor(c, e))
 
 			ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(.5)).Children(func() {
-				components.Text(c, e.fileName).Bold().SingleLine().Ellipsis("…")
+				components.Text(c, e.FileName).Bold().SingleLine().Ellipsis("…")
 				components.Text(c, statusLine(e)).FontSize(t.Rem(.78)).
 					TextColor(t.TextMuted).SingleLine().Ellipsis("…")
 			})
@@ -61,9 +62,9 @@ func taskCard(c *ui.Context, e entry, a *application) {
 		})
 
 		// 第二行：进度条（完成态不画，省一条无意义的满条）
-		if e.phase != phaseDone {
-			bar := components.Progress(c, e.progress()).FillWidth().Label(statusText(e))
-			if e.phase == phasePaused || e.phase == phaseCanceled || e.phase == phaseFailed {
+		if e.Phase != download.PhaseDone {
+			bar := components.Progress(c, e.Progress()).FillWidth().Label(statusText(e))
+			if e.Phase == download.PhasePaused || e.Phase == download.PhaseCanceled || e.Phase == download.PhaseFailed {
 				// 非活动态降饱和度，避免一行橙色进度条在暂停任务上抢注意力
 				bar.Opacity(.45)
 			}
@@ -75,38 +76,36 @@ func taskCard(c *ui.Context, e entry, a *application) {
 				Grow(1).Shrink(1).MinWidth(0).SingleLine().Ellipsis("…")
 
 			// 完成态：打开文件 / 定位
-			if e.phase == phaseDone {
+			if e.Phase == download.PhaseDone {
 				if components.IconButton(c, lucide.FolderOpen(), i18n.Text("action.openDir"), components.IconButtonPlain).Clicked() {
-					revealInFolder(filepath.Join(e.dir, e.fileName))
+					revealInFolder(filepath.Join(e.Dir, e.FileName))
 				}
 				if components.IconButton(c, lucide.ExternalLink(), i18n.Text("action.openFile"), components.IconButtonPlain).Clicked() {
-					openFile(filepath.Join(e.dir, e.fileName))
+					openFile(filepath.Join(e.Dir, e.FileName))
 				}
 			}
 
 			// 运行/排队：暂停 + 取消
-			if e.phase == phaseRunning || e.phase == phaseQueued {
+			if e.Phase == download.PhaseRunning || e.Phase == download.PhaseQueued {
 				if components.IconButton(c, lucide.Pause(), i18n.Text("action.pause"), components.IconButtonPlain).Clicked() {
-					a.manager.Pause(e.id)
+					a.manager.Pause(e.ID)
 				}
 				if components.IconButton(c, lucide.X(), i18n.Text("action.cancel"), components.IconButtonPlain).Clicked() {
-					a.manager.Cancel(e.id)
+					a.manager.Cancel(e.ID)
 				}
 			}
 
 			// 暂停/失败/取消：继续（取消态只给删除）
-			if e.phase == phasePaused || e.phase == phaseFailed {
+			if e.Phase == download.PhasePaused || e.Phase == download.PhaseFailed {
 				if components.IconButton(c, lucide.Play(), i18n.Text("action.resume"), components.IconButtonPlain).Clicked() {
-					cfg := currentTaskConfig()
-					cfg.Dir = e.dir
-					_ = a.manager.Resume(e.id, cfg)
+					_ = a.manager.Resume(e.ID)
 				}
 			}
 
 			// 删除：除了正在跑的，都直接问一下
-			if e.phase != phaseRunning && e.phase != phaseQueued {
+			if e.Phase != download.PhaseRunning && e.Phase != download.PhaseQueued {
 				if components.IconButton(c, lucide.Trash(), i18n.Text("action.remove"), components.IconButtonPlain).Clicked() {
-					a.confirmRemove = e.id
+					a.confirmRemove = e.ID
 				}
 			}
 		})
@@ -114,11 +113,11 @@ func taskCard(c *ui.Context, e entry, a *application) {
 }
 
 // taskMenu 任务卡片的右键菜单
-func taskMenu(m *components.Menu, e entry, a *application) {
-	full := filepath.Join(e.dir, e.fileName)
+func taskMenu(m *components.Menu, e download.Entry, a *application) {
+	full := filepath.Join(e.Dir, e.FileName)
 
-	switch e.phase {
-	case phaseDone:
+	switch e.Phase {
+	case download.PhaseDone:
 		if m.Item(i18n.Text("action.openFile")).Chosen() {
 			openFile(full)
 		}
@@ -126,19 +125,17 @@ func taskMenu(m *components.Menu, e entry, a *application) {
 			revealInFolder(full)
 		}
 		m.Separator()
-	case phaseRunning, phaseQueued:
+	case download.PhaseRunning, download.PhaseQueued:
 		if m.Item(i18n.Text("action.pause")).Chosen() {
-			a.manager.Pause(e.id)
+			a.manager.Pause(e.ID)
 		}
 		if m.Item(i18n.Text("action.cancel")).Chosen() {
-			a.manager.Cancel(e.id)
+			a.manager.Cancel(e.ID)
 		}
 		m.Separator()
-	case phasePaused, phaseFailed:
+	case download.PhasePaused, download.PhaseFailed:
 		if m.Item(i18n.Text("action.resume")).Chosen() {
-			cfg := currentTaskConfig()
-			cfg.Dir = e.dir
-			_ = a.manager.Resume(e.id, cfg)
+			_ = a.manager.Resume(e.ID)
 		}
 		m.Separator()
 	}
@@ -146,11 +143,11 @@ func taskMenu(m *components.Menu, e entry, a *application) {
 	// 复制链接：菜单回调在帧内执行，所以可以直接写剪贴板
 	if m.Item(i18n.Text("action.copyLink")).Chosen() {
 		if c := uiCurrentContext(); c != nil {
-			c.Services().WriteClipboard(e.url)
+			c.Services().WriteClipboard(e.URL)
 		}
 	}
-	if m.Item(i18n.Text("action.remove")).Disabled(e.phase == phaseRunning || e.phase == phaseQueued).Chosen() {
-		a.confirmRemove = e.id
+	if m.Item(i18n.Text("action.remove")).Disabled(e.Phase == download.PhaseRunning || e.Phase == download.PhaseQueued).Chosen() {
+		a.confirmRemove = e.ID
 	}
 }
 
@@ -162,22 +159,22 @@ func uiCurrentContext() *ui.Context {
 }
 
 // statusText 状态文案（用于进度条的无障碍名称）
-func statusText(e entry) string {
-	switch e.phase {
-	case phaseQueued:
+func statusText(e download.Entry) string {
+	switch e.Phase {
+	case download.PhaseQueued:
 		return i18n.Text("task.queued")
-	case phaseRunning:
-		if e.total <= 0 {
+	case download.PhaseRunning:
+		if e.Total <= 0 {
 			return i18n.Text("list.waiting")
 		}
 		return i18n.Text("task.running")
-	case phasePaused:
+	case download.PhasePaused:
 		return i18n.Text("task.paused")
-	case phaseDone:
+	case download.PhaseDone:
 		return i18n.Text("task.done")
-	case phaseFailed:
+	case download.PhaseFailed:
 		return i18n.Text("task.failed")
-	case phaseCanceled:
+	case download.PhaseCanceled:
 		return i18n.Text("task.canceled")
 	}
 	return ""
@@ -186,67 +183,67 @@ func statusText(e entry) string {
 // statusLine 第二行的说明。这一行是界面自己说的话，所以一定是本地化文案：
 // 状态解释、失败后的操作提示。引擎抛上来的原始错误不放这里（那会在中文界面
 // 里冒出一句英文），统一挪到第三行的「细节」位置，见 metricLine。
-func statusLine(e entry) string {
-	switch e.phase {
-	case phaseFailed:
+func statusLine(e download.Entry) string {
+	switch e.Phase {
+	case download.PhaseFailed:
 		return i18n.Text("task.failedHint")
-	case phaseQueued:
+	case download.PhaseQueued:
 		return i18n.Text("task.queued")
-	case phaseCanceled:
+	case download.PhaseCanceled:
 		return i18n.Text("task.canceled")
-	case phaseDone:
-		if e.verifyNote != "" && e.verifyNote != "skipped" && e.verifyNote != "failed" {
-			return fmt.Sprintf("%s · %s %s", format.Bytes(e.total), e.verifyNote, i18n.Text("task.verified"))
+	case download.PhaseDone:
+		if e.VerifyNote != "" && e.VerifyNote != "skipped" && e.VerifyNote != "failed" {
+			return fmt.Sprintf("%s · %s %s", format.Bytes(e.Total), e.VerifyNote, i18n.Text("task.verified"))
 		}
-		return format.Bytes(e.total)
+		return format.Bytes(e.Total)
 	}
-	if e.total > 0 {
-		return fmt.Sprintf("%s / %s", format.Bytes(e.downloaded), format.Bytes(e.total))
+	if e.Total > 0 {
+		return fmt.Sprintf("%s / %s", format.Bytes(e.Downloaded), format.Bytes(e.Total))
 	}
-	return format.Bytes(e.downloaded)
+	return format.Bytes(e.Downloaded)
 }
 
 // metricLine 第三行左侧的「细节」位：运行时是速度/剩余/分片，失败时是引擎原话。
 //
 // 失败原因放这里而不是第二行，是为了让每种状态的行结构一致——第二行永远是
 // 界面文案，第三行永远是数据或引擎给的原始信息，扫读时位置固定。
-func metricLine(e entry) string {
-	switch e.phase {
-	case phaseRunning:
+func metricLine(e download.Entry) string {
+	switch e.Phase {
+	case download.PhaseRunning:
 		parts := []string{}
-		if e.speed > 0 {
-			parts = append(parts, format.Speed(e.speed))
+		if e.Speed > 0 {
+			parts = append(parts, format.Speed(e.Speed))
 		} else {
 			parts = append(parts, i18n.Text("task.probing"))
 		}
-		if eta := format.ETA(e.total-e.downloaded, e.speed); eta != "" {
+		if eta := format.ETA(e.Total-e.Downloaded, e.Speed); eta != "" {
 			parts = append(parts, fmt.Sprintf(i18n.Text("unit.eta"), eta))
 		}
-		if e.chunks > 0 {
-			parts = append(parts, fmt.Sprintf(i18n.Text("list.chunks"), e.chunks))
+		if e.Chunks > 0 {
+			parts = append(parts, fmt.Sprintf(i18n.Text("list.chunks"), e.Chunks))
 		}
 		return joinParts(parts)
-	case phasePaused:
-		if e.total > 0 {
-			return format.Percent(e.progress()) + " · " + format.Bytes(e.total)
+	case download.PhasePaused:
+		if e.Total > 0 {
+			return format.Percent(e.Progress()) + " · " + format.Bytes(e.Total)
 		}
-		return format.Percent(e.progress())
-	case phaseDone:
-		return format.When(e.doneAt)
-	case phaseFailed:
+		return format.Percent(e.Progress())
+	case download.PhaseDone:
+		return format.When(e.DoneAt)
+	case download.PhaseFailed:
 		// 引擎的原始错误，中英文界面都原样显示：翻译技术错误只会丢信息
-		if e.errText != "" {
-			return e.errText
+		if e.ErrText != "" {
+			return e.ErrText
 		}
-		if e.downloaded > 0 {
-			return format.Bytes(e.downloaded)
+		if e.Downloaded > 0 {
+			return format.Bytes(e.Downloaded)
 		}
-	case phaseCanceled:
-		if e.downloaded > 0 {
-			if e.total > 0 {
-				return fmt.Sprintf("%s / %s", format.Bytes(e.downloaded), format.Bytes(e.total))
+	case download.PhaseCanceled:
+		if e.Downloaded > 0 {
+			if e.Total > 0 {
+				return fmt.Sprintf("%s / %s", format.Bytes(e.Downloaded), format.Bytes(e.Total))
 			}
-			return format.Bytes(e.downloaded)
+			return format.Bytes(e.Downloaded)
 		}
 	}
 	return ""
@@ -256,25 +253,25 @@ func metricLine(e entry) string {
 //
 // 运行中显示百分比（最关心），其余显示状态名。排队态在第二行已经写了
 // 「排队中」，徽章这里不再重复一遍——重复的状态名会让两处信息互相稀释。
-func statusBadge(c *ui.Context, e entry) {
+func statusBadge(c *ui.Context, e download.Entry) {
 	tone := components.BadgeNeutral
 	label := statusText(e)
-	switch e.phase {
-	case phaseRunning:
+	switch e.Phase {
+	case download.PhaseRunning:
 		tone = components.BadgeAccent
-		if e.total > 0 {
-			label = format.Percent(e.progress())
+		if e.Total > 0 {
+			label = format.Percent(e.Progress())
 		}
-	case phaseDone:
+	case download.PhaseDone:
 		tone = components.BadgeSuccess
-	case phaseFailed:
+	case download.PhaseFailed:
 		tone = components.BadgeDanger
-	case phasePaused:
+	case download.PhasePaused:
 		tone = components.BadgeWarning
-	case phaseQueued:
+	case download.PhaseQueued:
 		// 排队中：第二行有文案了，徽章用省略号表示「等着」
-		if e.total > 0 {
-			label = format.Percent(e.progress())
+		if e.Total > 0 {
+			label = format.Percent(e.Progress())
 		} else {
 			label = "…"
 		}
@@ -283,16 +280,16 @@ func statusBadge(c *ui.Context, e entry) {
 }
 
 // statusColor 进度条 / 图标的强调色
-func statusColor(c *ui.Context, e entry) ui.Color {
+func statusColor(c *ui.Context, e download.Entry) ui.Color {
 	t := c.Theme()
-	switch e.phase {
-	case phaseDone:
+	switch e.Phase {
+	case download.PhaseDone:
 		return t.Success
-	case phaseFailed:
+	case download.PhaseFailed:
 		return t.Danger
-	case phasePaused:
+	case download.PhasePaused:
 		return t.Warning
-	case phaseQueued, phaseCanceled:
+	case download.PhaseQueued, download.PhaseCanceled:
 		return t.TextMuted
 	default:
 		return t.Accent

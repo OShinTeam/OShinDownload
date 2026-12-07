@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/OShinTeam/OShinDownload/internal/download"
 	"github.com/mogumc/oshind/types"
 )
 
@@ -27,14 +28,14 @@ func TestEngineEndToEnd(t *testing.T) {
 	cfg.MaxConnections = 4
 	cfg.ChunkSize = 1024 * 1024
 
-	id, err := engine().SubmitDownload(url, cfg, nil)
+	id, err := download.Engine().SubmitDownload(url, cfg, nil)
 	if err != nil {
 		t.Fatalf("submit: %v", err)
 	}
 
 	deadline := time.Now().Add(60 * time.Second)
 	for time.Now().Before(deadline) {
-		task, ok := engine().GetTask(id)
+		task, ok := download.Engine().GetTask(id)
 		if !ok {
 			t.Fatal("task disappeared")
 		}

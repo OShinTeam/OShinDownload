@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/OShinTeam/OShinDownload/internal/config"
+	"github.com/OShinTeam/OShinDownload/internal/download"
 	"github.com/OShinTeam/OShinDownload/internal/i18n"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -73,7 +74,7 @@ func main() {
 type application struct {
 	store   *config.Store
 	dataDir string
-	manager *downloadManager
+	manager *download.Manager
 
 	shell    *sidebar.Shell
 	tray     *mygo.Tray
@@ -106,15 +107,14 @@ func newApplication(store *config.Store, dataDir string) *application {
 		dataDir: dataDir,
 		draft:   store.Get(),
 	}
-	a.manager = newDownloadManager(store.Get().MaxConcurrent, a.invalidate, a.onTaskFinished)
-	a.manager.onTick = a.updateTrayTitle
-	setTaskConfig(taskConfigFromSettings(store.Get()))
+	a.manager = download.NewManager(store.Get().MaxConcurrent, taskConfigFromSettings(store.Get()), a.invalidate, a.onTaskFinished)
+	a.manager.SetOnTick(a.updateTrayTitle)
 	return a
 }
 
 // taskConfigFromSettings 把设置映射成引擎参数
-func taskConfigFromSettings(s config.Settings) taskConfig {
-	return taskConfig{
+func taskConfigFromSettings(s config.Settings) download.Config {
+	return download.Config{
 		Dir:         s.DownloadDir,
 		Connections: s.MaxConnections,
 		ChunkSizeKB: s.ChunkSizeKB,
@@ -134,7 +134,7 @@ func (a *application) start() {
 	a.ready = true
 	a.createWindow()
 	a.createTray()
-	a.manager.startTicker()
+	a.manager.StartTicker()
 	a.updateTrayTitle()
 }
 
@@ -185,8 +185,8 @@ func (a *application) handleDroppedPath(path string) {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		if hasSupportedScheme(line) {
-			_, _ = a.manager.Add(line, cfg)
+		if download.HasSupportedScheme(line) {
+			_, _ = a.manager.Add(line, cfg.Dir, nil)
 		}
 	}
 }
@@ -265,18 +265,18 @@ func (a *application) flushToasts(c *ui.Context) {
 //
 // 只在窗口不可见时发系统通知：可见时帧内 toast 已经够了，
 // 再弹系统通知是重复打扰。
-func (a *application) onTaskFinished(e *entry) {
-	if e.phase != phaseDone {
+func (a *application) onTaskFinished(e download.Entry) {
+	if e.Phase != download.PhaseDone {
 		return
 	}
 	visible := a.shell != nil && a.shell.Window().IsVisible() && a.shell.Window().IsFocused()
 	if visible {
-		a.toast(i18n.Text("toast.finished", e.fileName))
+		a.toast(i18n.Text("toast.finished", e.FileName))
 		return
 	}
 	n := mygo.NewNotification(mygo.NotificationOptions{
 		Title:   appName,
-		Body:    i18n.Text("toast.finished", e.fileName),
+		Body:    i18n.Text("toast.finished", e.FileName),
 		Group:   "downloads",
 		Silent:  false,
 	})

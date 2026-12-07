@@ -214,7 +214,7 @@ func (a *application) saveSettings(c *ui.Context) {
 	// 立即生效：语言、外观、任务参数、并发上限
 	i18n.SetLanguage(next.Language)
 	mygo.Theme.SetSource(mygo.ThemeSource(next.Appearance))
-	setTaskConfig(taskConfigFromSettings(next))
+	a.manager.SetConfig(taskConfigFromSettings(next))
 	a.manager.SetLimit(next.MaxConcurrent)
 
 	a.toast(i18n.Text("settings.saved"))

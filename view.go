@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/OShinTeam/OShinDownload/internal/download"
 	"github.com/OShinTeam/OShinDownload/internal/format"
 	"github.com/OShinTeam/OShinDownload/internal/i18n"
 	"github.com/egoist/mygo/ui"
@@ -91,8 +92,8 @@ func (a *application) sidebarView(c *ui.Context) {
 		if running > 0 {
 			var total float64
 			for _, e := range a.manager.List() {
-				if e.phase == phaseRunning {
-					total += e.speed
+				if e.Phase == download.PhaseRunning {
+					total += e.Speed
 				}
 			}
 			ui.Column(c).FillWidth().Padding(t.Space(1.5), t.Space(2)).Gap(t.Space(1)).Children(func() {
@@ -117,7 +118,7 @@ func (a *application) sidebarToolbar(c *ui.Context) {
 	running, queued, _, _ := a.manager.Counts()
 	paused := 0
 	for _, e := range a.manager.List() {
-		if e.phase == phasePaused {
+		if e.Phase == download.PhasePaused {
 			paused++
 		}
 	}
@@ -214,7 +215,7 @@ func (a *application) pasteAndDownload(c *ui.Context) {
 	}
 	// 剪贴板可能带换行或多余空格
 	clip = strings.TrimSpace(clip)
-	if !hasSupportedScheme(clip) {
+	if !download.HasSupportedScheme(clip) {
 		return
 	}
 	a.newURL = clip
@@ -298,11 +299,11 @@ func (a *application) finishedView(c *ui.Context) {
 }
 
 // activeTasks 过滤出下载中/排队/暂停/失败的任务（也就是「还没完成」的）
-func (a *application) activeTasks() []entry {
+func (a *application) activeTasks() []download.Entry {
 	all := a.manager.List()
-	out := make([]entry, 0, len(all))
+	out := make([]download.Entry, 0, len(all))
 	for _, e := range all {
-		if e.phase != phaseDone {
+		if e.Phase != download.PhaseDone {
 			out = append(out, e)
 		}
 	}
@@ -310,11 +311,11 @@ func (a *application) activeTasks() []entry {
 }
 
 // finishedTasks 过滤出已完成的任务
-func (a *application) finishedTasks() []entry {
+func (a *application) finishedTasks() []download.Entry {
 	all := a.manager.List()
-	out := make([]entry, 0, len(all))
+	out := make([]download.Entry, 0, len(all))
 	for _, e := range all {
-		if e.phase == phaseDone {
+		if e.Phase == download.PhaseDone {
 			out = append(out, e)
 		}
 	}
@@ -328,13 +329,11 @@ func (a *application) submitNewURL(c *ui.Context) {
 		a.inputErr = i18n.Text("new.err.empty")
 		return
 	}
-	if !hasSupportedScheme(raw) {
+	if !download.HasSupportedScheme(raw) {
 		a.inputErr = i18n.Text("new.err.scheme")
 		return
 	}
-	cfg := currentTaskConfig()
-	cfg.Dir = a.store.Get().DownloadDir
-	if _, err := a.manager.Add(raw, cfg); err != nil {
+	if _, err := a.manager.Add(raw, a.store.Get().DownloadDir, nil); err != nil {
 		a.inputErr = i18n.Text("new.err.scheme")
 		return
 	}

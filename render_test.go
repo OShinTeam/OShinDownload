@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/OShinTeam/OShinDownload/internal/config"
+	"github.com/OShinTeam/OShinDownload/internal/download"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/components"
 	"github.com/oneo-me/onevra/source/theme"
@@ -34,42 +35,46 @@ func renderApplication(t *testing.T) *application {
 }
 
 // seedTasks 塞一批各状态的任务，覆盖卡片的每种形态。
+// 走 Manager.Restore，跟真实载入路径一致（不直接摸 items）。
 func seedTasks(a *application) {
 	now := time.Now()
-	mk := func(id int64, phase taskPhase, name string, done, total int64, speed float64, extra func(*entry)) {
-		e := &entry{
-			id:         id,
-			url:        "https://example.com/files/" + name,
-			fileName:   name,
-			dir:        a.store.Get().DownloadDir,
-			phase:      phase,
-			downloaded: done,
-			total:      total,
-			speed:      speed,
-			chunks:     8,
-			active:     8,
-			createdAt:  now.Add(-time.Duration(id) * time.Minute),
+	var seed []download.Entry
+	mk := func(id int64, phase download.Phase, name string, done, total int64, speed float64, extra func(*download.Entry)) {
+		e := download.Entry{
+			ID:         id,
+			URL:        "https://example.com/files/" + name,
+			FileName:   name,
+			Dir:        a.store.Get().DownloadDir,
+			Phase:      phase,
+			Downloaded: done,
+			Total:      total,
+			Speed:      speed,
+			Chunks:     8,
+			Active:     8,
+			CreatedAt:  now.Add(-time.Duration(id) * time.Minute),
 		}
 		if extra != nil {
-			extra(e)
+			extra(&e)
 		}
-		a.manager.items = append(a.manager.items, e)
+		seed = append(seed, e)
 	}
 
-	mk(1, phaseRunning, "ubuntu-24.04.1-desktop-amd64.iso", 1_284_000_000, 2_150_000_000, 12.4e6, nil)
-	mk(2, phaseRunning, "archive-2024.tar.gz", 44_300_000, 180_000_000, 3.1e6, nil)
-	mk(3, phaseQueued, "report-final.pdf", 0, 8_400_000, 0, nil)
-	mk(4, phasePaused, "video-lecture-week03.mp4", 320_000_000, 900_000_000, 0, nil)
-	mk(5, phaseFailed, "dataset-part2.zip", 12_000_000, 64_000_000, 0, func(e *entry) {
-		e.errText = "connection reset by peer"
+	mk(1, download.PhaseRunning, "ubuntu-24.04.1-desktop-amd64.iso", 1_284_000_000, 2_150_000_000, 12.4e6, nil)
+	mk(2, download.PhaseRunning, "archive-2024.tar.gz", 44_300_000, 180_000_000, 3.1e6, nil)
+	mk(3, download.PhaseQueued, "report-final.pdf", 0, 8_400_000, 0, nil)
+	mk(4, download.PhasePaused, "video-lecture-week03.mp4", 320_000_000, 900_000_000, 0, nil)
+	mk(5, download.PhaseFailed, "dataset-part2.zip", 12_000_000, 64_000_000, 0, func(e *download.Entry) {
+		e.ErrText = "connection reset by peer"
 	})
-	mk(6, phaseDone, "font-pack.zip", 24_000_000, 24_000_000, 0, func(e *entry) {
-		e.doneAt = now.Add(-25 * time.Minute)
-		e.verifyNote = "sha256"
+	mk(6, download.PhaseDone, "font-pack.zip", 24_000_000, 24_000_000, 0, func(e *download.Entry) {
+		e.DoneAt = now.Add(-25 * time.Minute)
+		e.VerifyNote = "sha256"
 	})
-	mk(7, phaseDone, "photo-set.zip", 130_000_000, 130_000_000, 0, func(e *entry) {
-		e.doneAt = now.Add(-3 * time.Hour)
+	mk(7, download.PhaseDone, "photo-set.zip", 130_000_000, 130_000_000, 0, func(e *download.Entry) {
+		e.DoneAt = now.Add(-3 * time.Hour)
 	})
+
+	a.manager.Restore(seed)
 }
 
 // renderShell 用 shell 的真实构建路径渲染一帧，写出 PNG。
