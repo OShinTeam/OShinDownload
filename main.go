@@ -275,12 +275,11 @@ func (a *application) onTaskFinished(e download.Entry) {
 		return
 	}
 	n := mygo.NewNotification(mygo.NotificationOptions{
-		Title:   appName,
-		Body:    i18n.Text("toast.finished", e.FileName),
-		Group:   "downloads",
-		Silent:  false,
+		Title:  appName,
+		Body:   i18n.Text("toast.finished", e.FileName),
+		Group:  "downloads",
+		Silent: false,
 	})
 	n.OnClick(func() { a.reopen() })
 	_ = n.Show()
 }
-

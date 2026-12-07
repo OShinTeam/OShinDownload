@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"runtime"
 	"strings"
 	"time"
 
@@ -24,90 +23,90 @@ func (a *application) sidebarView(c *ui.Context) {
 	ui.Column(c).Fill().Padding(sidebar.HeaderHeight(c)+t.Space(2), t.Space(2), t.Space(2), t.Space(2)).
 		Children(func() {
 
-		// 应用标识：图标块 + 名字 + 版本提示
-		ui.Row(c).FillWidth().Gap(t.Space(2)).Padding(t.Space(1), t.Space(2)).AlignItems(ui.Center).Children(func() {
-			ui.Box(c).Size(t.Space(7), t.Space(7)).Radius(t.Space(2)).Background(t.Accent).
-				Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-				components.Icon(c, lucide.ArrowDown()).Size(t.Space(4), t.Space(4)).TextColor(t.AccentText)
+			// 应用标识：图标块 + 名字 + 版本提示
+			ui.Row(c).FillWidth().Gap(t.Space(2)).Padding(t.Space(1), t.Space(2)).AlignItems(ui.Center).Children(func() {
+				ui.Box(c).Size(t.Space(7), t.Space(7)).Radius(t.Space(2)).Background(t.Accent).
+					Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+					components.Icon(c, lucide.ArrowDown()).Size(t.Space(4), t.Space(4)).TextColor(t.AccentText)
+				})
+				ui.Column(c).Gap(0).MinWidth(0).Shrink(1).Children(func() {
+					components.Text(c, appName).Bold().SingleLine().Ellipsis("…")
+					components.Text(c, appVersion).FontSize(t.Rem(.72)).TextColor(t.TextMuted).SingleLine()
+				})
 			})
-			ui.Column(c).Gap(0).MinWidth(0).Shrink(1).Children(func() {
-				components.Text(c, appName).Bold().SingleLine().Ellipsis("…")
-				components.Text(c, appVersion).FontSize(t.Rem(.72)).TextColor(t.TextMuted).SingleLine()
-			})
+
+			ui.Box(c).Height(t.Space(2))
+
+			running, queued, done, _ := a.manager.Counts()
+
+			navItem := func(label, icon string, index int, badge int, dot bool) {
+				var svg *ui.SVG
+				switch icon {
+				case "download":
+					svg = lucide.ArrowDown()
+				case "check":
+					svg = lucide.CircleCheck()
+				case "settings":
+					svg = lucide.Settings()
+				}
+				selected := a.tab == index
+				element := components.SidebarItemWithSlots(c, label, selected,
+					func(c *ui.Context, size float32) {
+						// 图标跟着选中态走：选中是强调色，未选中用次要文字色，
+						// 全靠颜色区分比整行底色更安静
+						color := t.TextMuted
+						if selected {
+							color = t.Accent
+						}
+						components.Icon(c, svg).Size(size, size).TextColor(color).
+							Transition(ui.ElementTransition{Colors: true, Duration: 150 * time.Millisecond})
+					},
+					func(c *ui.Context, size float32) {
+						if badge > 0 {
+							components.Text(c, fmt.Sprint(badge)).FontSize(t.Rem(.75)).
+								TextColor(t.TextMuted).SingleLine()
+						}
+					})
+				// 选中底色的淡入淡出。SidebarItem 内部是按 selected 直接给
+				// Background 的，不套 Transition 就是硬切。
+				element.Transition(ui.ElementTransition{
+					Colors:   true,
+					Duration: 160 * time.Millisecond,
+					Ease:     ui.EaseOut,
+				})
+				if element.Clicked() {
+					a.switchTab(index)
+				}
+			}
+
+			// 「下载中」的角标包含排队数量：用户关心的是「还有几个没下来」
+			navItem(i18n.Text("nav.downloading"), "download", 0, running+queued, true)
+			navItem(i18n.Text("nav.finished"), "check", 1, done, false)
+			ui.Box(c).Height(t.Space(1))
+			navItem(i18n.Text("nav.settings"), "settings", 2, 0, false)
+
+			ui.Spacer(c)
+
+			// 底部：全局速度概览
+			if running > 0 {
+				var total float64
+				for _, e := range a.manager.List() {
+					if e.Phase == download.PhaseRunning {
+						total += e.Speed
+					}
+				}
+				ui.Column(c).FillWidth().Padding(t.Space(1.5), t.Space(2)).Gap(t.Space(1)).Children(func() {
+					ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+						components.Icon(c, lucide.Zap()).Size(t.Space(3.5), t.Space(3.5)).TextColor(t.Accent)
+						components.Text(c, format.Speed(total)).FontSize(t.Rem(.8)).TextColor(t.TextMuted).Grow(1)
+					})
+					if queued > 0 {
+						components.Text(c, fmt.Sprintf("%d %s", queued, i18n.Text("task.queued"))).
+							FontSize(t.Rem(.72)).TextColor(t.TextMuted)
+					}
+				})
+			}
 		})
-
-		ui.Box(c).Height(t.Space(2))
-
-		running, queued, done, _ := a.manager.Counts()
-
-		navItem := func(label, icon string, index int, badge int, dot bool) {
-			var svg *ui.SVG
-			switch icon {
-			case "download":
-				svg = lucide.ArrowDown()
-			case "check":
-				svg = lucide.CircleCheck()
-			case "settings":
-				svg = lucide.Settings()
-			}
-			selected := a.tab == index
-			element := components.SidebarItemWithSlots(c, label, selected,
-				func(c *ui.Context, size float32) {
-					// 图标跟着选中态走：选中是强调色，未选中用次要文字色，
-					// 全靠颜色区分比整行底色更安静
-					color := t.TextMuted
-					if selected {
-						color = t.Accent
-					}
-					components.Icon(c, svg).Size(size, size).TextColor(color).
-						Transition(ui.ElementTransition{Colors: true, Duration: 150 * time.Millisecond})
-				},
-				func(c *ui.Context, size float32) {
-					if badge > 0 {
-						components.Text(c, fmt.Sprint(badge)).FontSize(t.Rem(.75)).
-							TextColor(t.TextMuted).SingleLine()
-					}
-				})
-			// 选中底色的淡入淡出。SidebarItem 内部是按 selected 直接给
-			// Background 的，不套 Transition 就是硬切。
-			element.Transition(ui.ElementTransition{
-				Colors:   true,
-				Duration: 160 * time.Millisecond,
-				Ease:     ui.EaseOut,
-			})
-			if element.Clicked() {
-				a.switchTab(index)
-			}
-		}
-
-		// 「下载中」的角标包含排队数量：用户关心的是「还有几个没下来」
-		navItem(i18n.Text("nav.downloading"), "download", 0, running+queued, true)
-		navItem(i18n.Text("nav.finished"), "check", 1, done, false)
-		ui.Box(c).Height(t.Space(1))
-		navItem(i18n.Text("nav.settings"), "settings", 2, 0, false)
-
-		ui.Spacer(c)
-
-		// 底部：全局速度概览
-		if running > 0 {
-			var total float64
-			for _, e := range a.manager.List() {
-				if e.Phase == download.PhaseRunning {
-					total += e.Speed
-				}
-			}
-			ui.Column(c).FillWidth().Padding(t.Space(1.5), t.Space(2)).Gap(t.Space(1)).Children(func() {
-				ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-					components.Icon(c, lucide.Zap()).Size(t.Space(3.5), t.Space(3.5)).TextColor(t.Accent)
-					components.Text(c, format.Speed(total)).FontSize(t.Rem(.8)).TextColor(t.TextMuted).Grow(1)
-				})
-				if queued > 0 {
-					components.Text(c, fmt.Sprintf("%d %s", queued, i18n.Text("task.queued"))).
-						FontSize(t.Rem(.72)).TextColor(t.TextMuted)
-				}
-			})
-		}
-	})
 }
 
 // sidebarToolbar 侧边栏底部工具条：批量暂停 / 继续。
@@ -403,6 +402,3 @@ func (a *application) dialogs(c *ui.Context) {
 
 // ptrBool 给 Dialog 需要一个 *bool 开关的 API 用
 func ptrBool(v bool) *bool { return &v }
-
-// 让编译器别抱怨 runtime 未使用（Windows 分支里会用到）
-var _ = runtime.GOOS
