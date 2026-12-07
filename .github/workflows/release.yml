@@ -76,6 +76,11 @@ jobs:
           cache: true
 
       - name: Build
+        # 显式指定 bash：Windows runner 默认是 PowerShell，那里 `\` 不是续行符，
+        # 多行的 `go tool mygo build \` 会把反斜杠当成目录参数传进去，
+        # 于是 mygo 去 D:\ 找 go.mod 而失败。三个平台的 runner 都自带 bash，
+        # 统一用它，脚本只有一份写法。
+        shell: bash
         env:
           # 配了更新签名密钥才生效；没配则由 mygo 退化成 ad-hoc 签名
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
@@ -111,6 +116,8 @@ jobs:
           path: build
 
       - name: Show downloaded layout
+        # 显式 bash：这一步用 find，PowerShell 里没有这个命令
+        shell: bash
         # download-artifact 按 artifact 名展开成 build/<artifact>/，
         # 与上传时的 build/<os>-<arch>/ 一一对应，下面的 glob 直接可用
         run: find build -maxdepth 2 -type f | sort | head -40

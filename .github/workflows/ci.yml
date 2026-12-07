@@ -58,6 +58,11 @@ jobs:
       - name: Test with race detector
         # 引擎在下载 goroutine 里写任务状态，快照读靠 Snapshot() 保证；
         # race 检测是这条约定唯一的自动化守门人，不能省。
+        #
+        # 只在 Linux 上跑：race 需要 cgo，而 Windows runner 上 gcc 不一定
+        # 可用（要么没装 MinGW，要么 PATH 里没有），会让检查莫名其妙地红。
+        # 同一个 Go 代码的并发问题在哪个平台都是一样的，Linux 一份足够。
+        if: runner.os == 'Linux'
         env:
           CGO_ENABLED: "1"
         run: go test -race -count=1 ./...
