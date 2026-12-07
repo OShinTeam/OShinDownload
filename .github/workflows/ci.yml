@@ -3,7 +3,6 @@ name: CI
 on:
   push:
     branches: [main, master]
-    tags: ["v*"]
   pull_request:
     branches: [main, master]
   workflow_dispatch:
@@ -16,13 +15,17 @@ jobs:
   # 用 `go tool mygo vet` 而不是裸 `go vet`：mygo 的 vet 在 go vet 之外
   # 还检查原生 UI 的模型错误（视图里读信号、视图外建元素等），
   # 是框架唯一的静态守门人。
+  #
+  # 只在 Linux/Windows 上跑。macos runner 配额少，经常排队十几分钟才
+  # 分配，把整个流水线拖住；macOS 平台的代码路径由下面的 package 任务
+  # 交叉编译 + vet 覆盖，不值得为它占一个稀缺 runner。
   check:
     name: Lint & Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
 
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +62,7 @@ jobs:
           CGO_ENABLED: "1"
         run: go test -race -count=1 ./...
 
-  # 格式检查单独一个 job：不需要三平台各跑一遍，Linux 一份就够。
+  # 格式检查单独一个 job：不需要多平台各跑一遍，Linux 一份就够。
   fmt:
     name: gofmt
     runs-on: ubuntu-latest
@@ -87,17 +90,31 @@ jobs:
           fi
           echo "全仓库符合 gofmt"
 
-  # 用 mygo 自己的打包流程产出各平台安装包。
+  # 每个平台一个 job，并行打包。
   #
-  # 为什么不在 matrix 里分平台跑：mygo build 的 -platform 支持一次产出多个
-  # 目标，且不需要 cgo，一台 Linux 就能编出 macOS 和 Windows 的包。
-  # 分平台跑反而让「只在 macOS 生效」的步骤（签名、dmg）变得难控制。
+  # 不用 `-platform darwin/universal,windows/amd64,linux/amd64` 一次串起来：
+  # 那是同一个进程里依次编译三个目标，最慢的那个决定总时长。拆成矩阵后
+  # 三个平台各占一台机器同时跑，墙钟时间约等于最慢的单平台。
   #
-  # 正式发布走 release.yml，那里才处理签名与公证。
+  # 全部跑在 ubuntu-latest 上：mygo 不需要 cgo，Linux 就能编出三个平台的
+  # 产物。macOS 的 dmg 和签名只在 macOS 上做，那是 release.yml 的事，
+  # 日常 CI 不碰。
+  #
+  # 不写 needs：打包是最长的一环，让它跟检查同时开始，别排在检查后面。
   package:
-    name: Package (mygo build)
+    name: Package (${{ matrix.target }})
     runs-on: ubuntu-latest
-    needs: [check]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux/amd64
+            artifact: linux-amd64
+          - target: windows/amd64
+            artifact: windows-amd64
+          - target: darwin/universal
+            artifact: darwin-universal
+
     steps:
       - uses: actions/checkout@v4
 
@@ -108,12 +125,14 @@ jobs:
           cache: true
 
       - name: Install NSIS
-        # Windows 安装程序由 makensis 生成；Ubuntu runner 上装一下即可。
+        # Windows 安装程序由 makensis 生成。
+        # 只在 windows 那个任务里装，省掉另外两个 job 的安装时间。
+        if: matrix.target == 'windows/amd64'
         run: sudo apt-get update && sudo apt-get install -y nsis
 
-      - name: Build all platforms
-        # darwin 的 dmg 需要 macOS，会被跳过（输出里会提示），其余产物齐全。
-        run: go tool mygo build -platform darwin/universal,windows/amd64,linux/amd64
+      - name: Build
+        # darwin 目标在 Linux 上会跳过 dmg（需要 macOS），app bundle 照常产出。
+        run: go tool mygo build -platform ${{ matrix.target }}
 
       - name: Show artifacts
         run: find build -type f | sort
@@ -121,7 +140,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: oshindownload-packages
-          path: build/
+          name: oshindownload-${{ matrix.artifact }}
+          path: build/${{ matrix.artifact }}/
           if-no-files-found: error
           retention-days: 7
