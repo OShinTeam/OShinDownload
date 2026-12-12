@@ -152,6 +152,10 @@ func (a *application) start() {
 // createWindow 创建主窗口。
 // 用 sidebar shell：左侧导航常驻、右侧内容随页签切换；
 // Windows 上拿 Mica 材质，标题栏由 shell 自己画，和系统按钮共用一行。
+//
+// LeftMaxWidth 必须给：shell 默认只在窗口右缘 -3 处封顶，不配上限就等于
+// 没有上限，拖拽分隔条能把侧边栏拉到整窗宽、把内容区压成 0。400 是
+// 「导航够宽但内容区仍可读」的折中值，窗口最小宽 820 时内容区还剩 420。
 func (a *application) createWindow() {
 	a.shell = sidebar.NewShell(sidebar.ShellOptions{
 		Title:        appName,
@@ -162,6 +166,7 @@ func (a *application) createWindow() {
 		StateKey:     "main",
 		Theme:        theme.Onevra,
 		LeftWidth:    236,
+		LeftMaxWidth: 400,
 		Left:         a.sidebarView,
 		Content:      a.contentView,
 		ContentTitle: a.contentTitle,
